@@ -2,9 +2,9 @@
 // - Archivos estáticos (_next/static, imágenes, diagramas): primero la copia guardada.
 // - Páginas: primero la red; si no hay señal, la última copia guardada.
 // - /api nunca se guarda.
-const VERSION = "v16";
+const VERSION = "v71";
 const CACHE = `luna-${VERSION}`;
-const RUTAS = ["/", "/puntos", "/puntadas", "/proyectos", "/herramientas", "/crear", "/videos", "/guia", "/privacidad"];
+const RUTAS = ["/", "/puntos", "/puntadas", "/proyectos", "/herramientas", "/crear", "/taller-indumentaria/index.html", "/taller-indumentaria/adaptador.js", "/taller-indumentaria/idiomas.js", "/videos", "/guia", "/privacidad"];
 
 async function traer(url) {
   for (let i = 0; i < 3; i++) {
@@ -81,7 +81,7 @@ self.addEventListener("fetch", (e) => {
   const url = new URL(req.url);
   if (url.origin !== self.location.origin || url.pathname.startsWith("/api/")) return;
 
-  const estatico = /^\/(_next\/static|img|diagramas|icons?)\//.test(url.pathname) || /\.(png|jpe?g|webp|svg|ico|woff2?)$/.test(url.pathname);
+  const estatico = /^\/(_next\/static|img|diagramas|icons?|taller-indumentaria\/(assets|lib|fuentes))\//.test(url.pathname) || /\.(png|jpe?g|webp|svg|ico|woff2?)$/.test(url.pathname);
 
   if (estatico) {
     e.respondWith(

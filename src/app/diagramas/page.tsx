@@ -15,8 +15,8 @@ export default function PaginaDiagramas() {
       <Link href="/puntos" className="text-sm text-tinta-suave hover:text-tinta">
         {k.volver}
       </Link>
-      <header>
-        <h1 className="text-4xl">{k.titulo}</h1>
+      <header className="encabezado">
+        <h1>{k.titulo}</h1>
         <p className="max-w-2xl text-tinta-suave">{k.sub}</p>
       </header>
 

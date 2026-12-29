@@ -79,7 +79,7 @@ export default function SelectorPunto({
         onChange={(e) => setTexto(e.target.value)}
         placeholder={k.buscarPunto}
         aria-label={k.buscarPunto}
-        className="w-full rounded-xl border border-borde px-4 py-2.5 text-sm outline-none focus:border-lavanda-fuerte"
+        className="w-full rounded-xl border border-borde px-4 py-2.5 text-sm outline-none focus:border-vino"
       />
       {!texto.trim() && (
         <div className="-mx-1 flex gap-1.5 overflow-x-auto px-1 pb-1 text-xs">
@@ -89,7 +89,7 @@ export default function SelectorPunto({
               <button
                 key={c.id}
                 onClick={() => setFiltro(c.id)}
-                className={`chip shrink-0 !py-1 !text-xs ${filtro === c.id ? "!border-lavanda !bg-lavanda" : ""}`}
+                className={`chip shrink-0 !py-1 !text-xs ${filtro === c.id ? "!border-vino !bg-rubor" : ""}`}
               >
                 {c.nombre}
               </button>
@@ -102,7 +102,7 @@ export default function SelectorPunto({
             <button
               onClick={() => onElegir(p.id)}
               className={`flex w-full items-center justify-between gap-3 rounded-xl border p-3 text-left text-sm transition ${
-                seleccionado === p.id ? "border-lavanda-fuerte bg-lavanda/30" : "border-borde hover:bg-crema"
+                seleccionado === p.id ? "border-vino bg-rubor/30" : "border-borde hover:bg-crema"
               }`}
             >
               {color ? (
@@ -127,7 +127,7 @@ export default function SelectorPunto({
         {!lista.length && <li className="p-3 text-sm text-tinta-suave">{k.sinNombre}</li>}
       </ul>
       {seleccionado && (
-        <Link href={`/puntos/${seleccionado}`} className="block text-xs text-lavanda-fuerte">
+        <Link href={`/puntos/${seleccionado}`} className="block text-xs text-vino">
           {k.verComoSeTeje}
         </Link>
       )}

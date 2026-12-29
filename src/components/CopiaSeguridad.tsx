@@ -3,7 +3,18 @@
 import { useRef, useState } from "react";
 import { useIdioma } from "./Idioma";
 
-const CLAVES = ["contador-proyectos", "disenos"] as const;
+const INDUMENTARIA = "lb-crear-prenda-1"; // diseño del taller de indumentaria 3D (un objeto, no una lista)
+const CLAVES = ["contador-proyectos", "disenos", INDUMENTARIA] as const;
+
+/** Indica si el dato tiene la forma que corresponde a esa clave. */
+function esValido(clave: (typeof CLAVES)[number], v: unknown): boolean {
+  // Los diseños guardados llevan adentro el estado del taller 3D: se revisa igual.
+  if (clave === "disenos") return Array.isArray(v) && v.every((d) => !d?.taller || esValido(INDUMENTARIA, d.taller));
+  if (clave !== INDUMENTARIA) return Array.isArray(v);
+  if (!v || typeof v !== "object" || !Array.isArray((v as { outfit?: unknown }).outfit)) return false;
+  // El taller arma su HTML con estos valores: un diseño propio nunca lleva comillas ni etiquetas.
+  return !/[<>]|\\"/.test(JSON.stringify(v));
+}
 
 const TEXTOS = {
   es: {
@@ -53,7 +64,7 @@ export default function CopiaSeguridad() {
     for (const c of CLAVES) {
       try {
         const v = JSON.parse(localStorage.getItem(c) ?? "null");
-        if (Array.isArray(v) && v.length) datos[c] = v;
+        if (esValido(c, v) && !(Array.isArray(v) && !v.length)) datos[c] = v;
       } catch {}
     }
     if (!Object.keys(datos).length) return setAviso(x.vacio);
@@ -71,7 +82,7 @@ export default function CopiaSeguridad() {
       if (archivo.size > 5_000_000) throw new Error();
       const j = JSON.parse(await archivo.text());
       if (j?.app !== "luna-brillante" || typeof j.datos !== "object" || !j.datos) throw new Error();
-      const nuevos = CLAVES.filter((c) => Array.isArray(j.datos[c]));
+      const nuevos = CLAVES.filter((c) => esValido(c, j.datos[c]));
       if (!nuevos.length) throw new Error();
       setAviso("");
       setPendiente(nuevos.map((c) => ({ clave: c, valor: j.datos[c] })));
@@ -93,10 +104,10 @@ export default function CopiaSeguridad() {
       <h2 className="text-xl">{x.titulo}</h2>
       <p className="text-sm text-tinta-suave">{x.texto}</p>
       <div className="flex flex-wrap gap-2">
-        <button onClick={exportar} className="rounded-full bg-lavanda-fuerte px-5 py-2.5 text-sm text-white">
+        <button onClick={exportar} className="rounded-full bg-vino px-5 py-2.5 text-sm text-white">
           {x.exportar}
         </button>
-        <button onClick={() => entrada.current?.click()} className="rounded-full border border-lavanda-fuerte px-5 py-2.5 text-sm text-lavanda-fuerte">
+        <button onClick={() => entrada.current?.click()} className="rounded-full border border-vino px-5 py-2.5 text-sm text-vino">
           {x.importar}
         </button>
         <input
@@ -115,7 +126,7 @@ export default function CopiaSeguridad() {
         <div role="alertdialog" className="space-y-2 rounded-2xl bg-crema p-3 text-sm">
           <p>{x.confirmar}</p>
           <div className="flex gap-2">
-            <button onClick={aplicar} className="rounded-full bg-lavanda-fuerte px-4 py-2 font-semibold text-white">
+            <button onClick={aplicar} className="rounded-full bg-vino px-4 py-2 font-semibold text-white">
               {x.importar}
             </button>
             <button onClick={() => setPendiente(null)} className="rounded-full border border-borde bg-papel px-4 py-2">

@@ -59,7 +59,7 @@ function Deslizador({
         step={paso}
         value={valor}
         onChange={(e) => onCambiar(Number(e.target.value))}
-        className="mt-1 w-full accent-[var(--color-lavanda-fuerte)]"
+        className="mt-1 w-full accent-[var(--color-vino)]"
       />
     </label>
   );
@@ -75,7 +75,7 @@ function Colores({ valor, onElegir }: { valor: string; onElegir: (hex: string) =
           title={nom(c.nombre, idioma)}
           aria-label={nom(c.nombre, idioma)}
           onClick={() => onElegir(c.hex)}
-          className={`h-7 w-7 rounded-full border-2 transition ${valor === c.hex ? "scale-110 border-lavanda-fuerte" : "border-papel shadow"}`}
+          className={`h-7 w-7 rounded-full border-2 transition ${valor === c.hex ? "scale-110 border-vino" : "border-papel shadow"}`}
           style={{ background: c.hex }}
         />
       ))}
@@ -124,8 +124,8 @@ function Visor() {
 
   return (
     <div className="space-y-6">
-      <header>
-        <h1 className="text-4xl">{k("pun.titulo")}</h1>
+      <header className="encabezado">
+        <h1>{k("pun.titulo")}</h1>
         <p className="max-w-2xl text-tinta-suave">
           {k("pun.sub")}
         </p>
@@ -133,7 +133,7 @@ function Visor() {
 
       <div className="flex flex-wrap gap-2">
         {PUNTADAS.map((p) => (
-          <button key={p.id} onClick={() => setTipo(p.id)} className={`chip ${p.id === tipo ? "!bg-lavanda !border-lavanda" : ""}`}>
+          <button key={p.id} onClick={() => setTipo(p.id)} className={`chip ${p.id === tipo ? "!border-vino !bg-rubor" : ""}`}>
             {nom(p.nombre, idioma)}
           </button>
         ))}
@@ -162,7 +162,7 @@ function Visor() {
             <h2 className="text-2xl">{nom(info.nombre, idioma)}</h2>
             <p className="text-sm">{nom(info.explicacion, idioma)}</p>
             {punto && (
-              <Link href={`/puntos/${punto.id}`} className="inline-block text-sm text-lavanda-fuerte underline">
+              <Link href={`/puntos/${punto.id}`} className="inline-block text-sm text-vino underline">
                 {k("pun.verPaso")}
               </Link>
             )}
@@ -188,7 +188,7 @@ function Visor() {
               <Colores valor={vista.colorA} onElegir={(colorA) => cambiar({ colorA })} />
             </div>
             <label className="flex items-center gap-2 text-sm">
-              <input type="checkbox" checked={vista.bicolor} onChange={(e) => cambiar({ bicolor: e.target.checked })} className="accent-[var(--color-lavanda-fuerte)]" />
+              <input type="checkbox" checked={vista.bicolor} onChange={(e) => cambiar({ bicolor: e.target.checked })} className="accent-[var(--color-vino)]" />
               {k("pun.bicolor")}
             </label>
             {vista.bicolor && (
@@ -198,14 +198,14 @@ function Visor() {
               </div>
             )}
             <label className="flex items-center gap-2 text-sm">
-              <input type="checkbox" checked={vista.relieve} onChange={(e) => cambiar({ relieve: e.target.checked })} className="accent-[var(--color-lavanda-fuerte)]" />
+              <input type="checkbox" checked={vista.relieve} onChange={(e) => cambiar({ relieve: e.target.checked })} className="accent-[var(--color-vino)]" />
               {k("pun.relieve")}
             </label>
             {vista.relieve && (
               <Deslizador titulo={k("pun.fuerza")} valor={vista.intensidadRelieve} min={0.2} max={3} paso={0.1} onCambiar={(intensidadRelieve) => cambiar({ intensidadRelieve })} />
             )}
             <label className="flex items-center gap-2 text-sm">
-              <input type="checkbox" checked={vista.alambre} onChange={(e) => cambiar({ alambre: e.target.checked })} className="accent-[var(--color-lavanda-fuerte)]" />
+              <input type="checkbox" checked={vista.alambre} onChange={(e) => cambiar({ alambre: e.target.checked })} className="accent-[var(--color-vino)]" />
               {k("pun.malla")}
             </label>
           </div>

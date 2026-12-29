@@ -74,7 +74,7 @@ export default function ChatLuna() {
         <div className="flex flex-1 flex-col items-center justify-center gap-5 py-6 text-center">
           <LogoLuna size={72} />
           <div>
-            <h1 className="text-4xl">Hola, soy Luna ✦</h1>
+            <h1 className="text-4xl">Hola, soy Luna</h1>
             <p className="mx-auto mt-2 max-w-md text-tinta-suave">
               Cuéntame qué te gustaría tejer y te armo el patrón, con materiales, vuelta por vuelta y
               consejos para que te quede hermoso.
@@ -82,7 +82,7 @@ export default function ChatLuna() {
           </div>
           <div className="grid w-full max-w-xl gap-2 md:grid-cols-2">
             {IDEAS.map((idea) => (
-              <button key={idea} onClick={() => enviar(idea)} className="tarjeta p-4 text-left text-sm hover:bg-lavanda/20">
+              <button key={idea} onClick={() => enviar(idea)} className="tarjeta p-4 text-left text-sm hover:bg-rubor/20">
                 {idea}
               </button>
             ))}
@@ -92,7 +92,7 @@ export default function ChatLuna() {
         <div className="flex-1 space-y-4 pb-4">
           {mensajes.map((m, i) =>
             m.role === "user" ? (
-              <div key={i} className="ml-auto max-w-[85%] whitespace-pre-wrap rounded-3xl rounded-br-md bg-lavanda px-4 py-3">
+              <div key={i} className="ml-auto max-w-[85%] whitespace-pre-wrap rounded-3xl rounded-br-md bg-rubor px-4 py-3">
                 {m.content}
               </div>
             ) : (
@@ -137,7 +137,7 @@ export default function ChatLuna() {
         <button
           type="submit"
           disabled={cargando || !texto.trim()}
-          className="rounded-full bg-lavanda-fuerte px-5 py-2.5 text-sm text-white disabled:opacity-40"
+          className="rounded-full bg-vino px-5 py-2.5 text-sm text-white disabled:opacity-40"
         >
           Enviar
         </button>

@@ -12,8 +12,8 @@ export default function PaginaPrivacidad() {
       <Link href="/" className="text-sm text-tinta-suave hover:text-tinta">
         <Tx k="priv.volver" />
       </Link>
-      <header>
-        <h1 className="text-4xl">
+      <header className="encabezado">
+        <h1>
           <Tx k="priv.titulo" />
         </h1>
         <p className="text-tinta-suave">Luna Brillante Tejidos · laruzo-dev</p>

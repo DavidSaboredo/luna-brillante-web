@@ -1,5 +1,6 @@
 "use client";
 
+import { ArrowUpRight, Clock } from "@phosphor-icons/react/dist/ssr";
 import { useEffect, useRef, useState } from "react";
 import { useIdioma } from "@/components/Idioma";
 import ReproductorVideo, { IconoPlay } from "@/components/VideoYoutube";
@@ -39,8 +40,8 @@ export default function Videos() {
 
   return (
     <div className="space-y-6">
-      <header>
-        <h1 className="text-4xl">{tv.titulo}</h1>
+      <header className="encabezado">
+        <h1>{tv.titulo}</h1>
         <p className="mt-1 max-w-2xl text-tinta-suave">
           {tv.sub} {tv.enEspanol}
         </p>
@@ -52,10 +53,10 @@ export default function Videos() {
           <div className="space-y-2">
             <h2 className="text-2xl leading-tight">{video.titulo}</h2>
             <p className="flex flex-wrap items-center gap-2 text-base">
-              <span className="chip">⏱ {video.duracion}</span>
+              <span className="chip"><Clock aria-hidden weight="light" className="inline h-5 w-5 shrink-0 align-[-0.2em]" /> {video.duracion}</span>
               <span className="chip">{tv.categorias[video.categoria]}</span>
               <a href={enlaceYoutube(video.id, sel.inicio)} target="_blank" rel="noopener noreferrer" className="chip">
-                {tv.verEnYoutube} ↗
+                {tv.verEnYoutube} <ArrowUpRight aria-hidden weight="light" className="inline h-5 w-5 shrink-0 align-[-0.2em]" />
               </a>
             </p>
             {video.capitulos && video.capitulos.length > 0 && (
@@ -76,27 +77,27 @@ export default function Videos() {
             href={`${CANAL_URL}?sub_confirmation=1`}
             target="_blank"
             rel="noopener noreferrer"
-            className="tarjeta flex items-center gap-4 p-4 transition hover:-translate-y-0.5"
+            className="tarjeta flex items-center gap-4 p-4 transition hover:border-rosa"
           >
-            <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-rosa text-tinta">
+            <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-vino text-white">
               <IconoPlay className="ml-0.5 h-5 w-5" />
             </span>
             <span>
               <span className="block font-titulo text-xl font-semibold">{tv.canal}</span>
-              <span className="text-sm text-lavanda-fuerte">{tv.suscribite} ↗</span>
+              <span className="text-sm text-vino">{tv.suscribite} <ArrowUpRight aria-hidden weight="light" className="inline h-5 w-5 shrink-0 align-[-0.2em]" /></span>
             </span>
           </a>
         </section>
 
         <section className="space-y-4">
-          <div className="flex flex-wrap gap-2" role="group" aria-label={tv.titulo}>
+          <div className="sin-barra -mx-5 flex gap-2 overflow-x-auto px-5 lg:mx-0 lg:flex-wrap lg:px-0 [&>*]:shrink-0" role="group" aria-label={tv.titulo}>
             {(["todos", ...CATEGORIAS] as const).map((c) => (
               <button
                 key={c}
                 type="button"
                 aria-pressed={categoria === c}
                 onClick={() => setCategoria(c)}
-                className={`chip ${categoria === c ? "!border-lavanda !bg-lavanda" : ""}`}
+                className={`chip ${categoria === c ? "!border-vino !bg-rubor" : ""}`}
               >
                 {c === "todos" ? tv.todos : tv.categorias[c]}
               </button>
@@ -108,8 +109,8 @@ export default function Videos() {
               type="search"
               value={busqueda}
               onChange={(e) => setBusqueda(e.target.value)}
-              placeholder={`🔍 ${tv.buscar}`}
-              className="w-full rounded-full border border-borde bg-papel px-4 py-2.5 text-base outline-none focus:border-lavanda-fuerte"
+              placeholder={tv.buscar}
+              className="w-full rounded-full border border-borde bg-papel px-4 py-2.5 text-base outline-none focus:border-vino"
             />
           </label>
 
@@ -126,7 +127,7 @@ export default function Videos() {
                       onClick={() => elegir(v.id)}
                       aria-current={actual}
                       className={`flex w-full items-center gap-3 rounded-2xl border p-2 text-left transition ${
-                        actual ? "border-lavanda-fuerte bg-lavanda/40" : "border-borde bg-papel hover:border-lavanda"
+                        actual ? "border-vino bg-rubor/40" : "border-borde bg-papel hover:border-rubor"
                       }`}
                     >
                       <span className="relative block aspect-video w-32 shrink-0 overflow-hidden rounded-xl bg-borde sm:w-40">
@@ -137,7 +138,7 @@ export default function Videos() {
                       <span className="min-w-0">
                         <span className="block text-base leading-snug">{v.titulo}</span>
                         <span className="mt-1 block text-sm text-tinta-suave">
-                          {actual && <IconoPlay className="mr-1 h-3.5 w-3.5 align-[-0.1em] text-lavanda-fuerte" />}
+                          {actual && <IconoPlay className="mr-1 h-3.5 w-3.5 align-[-0.1em] text-vino" />}
                           {tv.categorias[v.categoria]}
                         </span>
                       </span>

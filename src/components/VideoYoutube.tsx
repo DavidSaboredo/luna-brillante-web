@@ -1,5 +1,6 @@
 "use client";
 
+import { ArrowUpRight } from "@phosphor-icons/react/dist/ssr";
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useIdioma } from "./Idioma";
@@ -109,8 +110,8 @@ export default function ReproductorVideo({
                   rel="noopener noreferrer"
                   className="inline-flex items-center gap-1.5 rounded-full bg-papel px-4 py-2 text-sm font-medium text-tinta"
                 >
-                  <IconoPlay className="h-4 w-4 text-lavanda-fuerte" />
-                  {tv.verEnYoutube} {"↗︎"}
+                  <IconoPlay className="h-4 w-4 text-vino" />
+                  {tv.verEnYoutube} <ArrowUpRight aria-hidden weight="light" className="inline h-5 w-5 shrink-0 align-[-0.2em]" />
                 </a>
                 <button
                   type="button"
@@ -144,7 +145,7 @@ export default function ReproductorVideo({
             className="h-full w-full object-cover"
           />
           <span className="absolute inset-0 bg-gradient-to-t from-tinta/60 via-transparent to-transparent" />
-          <span className="absolute left-1/2 top-1/2 flex h-16 w-16 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full bg-papel/95 text-lavanda-fuerte shadow-lg transition group-hover:scale-105 group-active:scale-95">
+          <span className="absolute left-1/2 top-1/2 flex h-16 w-16 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full bg-papel/95 text-vino shadow-lg transition group-hover:scale-105 group-active:scale-95">
             <IconoPlay className="ml-1 h-7 w-7" />
           </span>
           <span className="absolute bottom-3 right-3 rounded-full bg-tinta/85 px-2.5 py-0.5 text-sm text-crema">{video.duracion}</span>
@@ -157,11 +158,11 @@ export default function ReproductorVideo({
 /** Tarjeta chica con miniatura, para listas de videos. */
 export function TarjetaVideo({ video, href }: { video: Video; href: string }) {
   return (
-    <Link href={href} className="tarjeta group block overflow-hidden transition hover:-translate-y-0.5">
+    <Link href={href} className="tarjeta group block overflow-hidden transition hover:border-rosa">
       <span className="relative block aspect-video bg-borde">
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img src={miniatura(video.id)} alt="" loading="lazy" className="h-full w-full object-cover" />
-        <span className="absolute left-1/2 top-1/2 flex h-11 w-11 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full bg-papel/90 text-lavanda-fuerte shadow">
+        <span className="absolute left-1/2 top-1/2 flex h-11 w-11 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full bg-papel/90 text-vino shadow">
           <IconoPlay className="ml-0.5 h-5 w-5" />
         </span>
         <span className="absolute bottom-2 right-2 rounded-full bg-tinta/85 px-2 py-0.5 text-xs text-crema">{video.duracion}</span>

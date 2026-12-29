@@ -1,3 +1,4 @@
+import { Lightbulb } from "@phosphor-icons/react/dist/ssr";
 import Link from "next/link";
 import { buscarPunto } from "@/lib/puntos";
 import { guia } from "@/lib/proyectos";
@@ -13,8 +14,8 @@ export default function PaginaGuia() {
       <Link href="/proyectos" className="text-sm text-tinta-suave hover:text-tinta">
         <Tx k="guia.volver" />
       </Link>
-      <header>
-        <h1 className="text-4xl"><Tx k="guia.titulo" /></h1>
+      <header className="encabezado">
+        <h1><Tx k="guia.titulo" /></h1>
         <p className="text-tinta-suave"><Tx k="guia.sub" /></p>
         <p className="mt-1 text-xs text-tinta-suave"><Tx k="guia.aviso" /></p>
       </header>
@@ -26,10 +27,10 @@ export default function PaginaGuia() {
             const punto = buscarPunto(s.punto);
             return (
               <div key={s.nombre} className="flex items-center gap-4 py-2.5">
-                <span className="w-10 text-center font-mono text-2xl text-lavanda-fuerte">{s.simbolo}</span>
+                <span className="w-10 text-center font-mono text-2xl text-vino">{s.simbolo}</span>
                 <span className="flex-1">
                   {punto ? (
-                    <Link href={`/puntos/${punto.id}`} className="underline decoration-lavanda underline-offset-4">
+                    <Link href={`/puntos/${punto.id}`} className="underline decoration-rosa underline-offset-4">
                       {s.nombre}
                     </Link>
                   ) : (
@@ -54,7 +55,7 @@ export default function PaginaGuia() {
               <div key={e.revista} className="flex flex-wrap items-baseline gap-x-4 gap-y-1 py-2.5">
                 <span className="flex-1 min-w-[12rem]">
                   {punto ? (
-                    <Link href={`/puntos/${punto.id}`} className="underline decoration-lavanda underline-offset-4">
+                    <Link href={`/puntos/${punto.id}`} className="underline decoration-rosa underline-offset-4">
                       {e.revista}
                     </Link>
                   ) : (
@@ -117,7 +118,7 @@ export default function PaginaGuia() {
           <ul className="mt-2 space-y-1.5 text-sm">
             {g.lecturaDiagramas.map((t) => (
               <li key={t} className="flex gap-2">
-                <span aria-hidden className="text-lavanda-fuerte">•</span>
+                <span aria-hidden className="text-vino">•</span>
                 <span>{t}</span>
               </li>
             ))}
@@ -177,12 +178,12 @@ export default function PaginaGuia() {
         <ul className="mt-2 space-y-1.5 text-sm">
           {g.terminaciones.map((t) => (
             <li key={t} className="flex gap-2">
-              <span aria-hidden className="text-lavanda-fuerte">•</span>
+              <span aria-hidden className="text-vino">•</span>
               <span>{t}</span>
             </li>
           ))}
         </ul>
-        <p className="mt-3 text-sm">💡 {g.moldes}</p>
+        <p className="mt-3 text-sm"><Lightbulb aria-hidden weight="light" className="inline h-5 w-5 shrink-0 align-[-0.2em]" /> {g.moldes}</p>
       </section>
 
       <div className="grid gap-4 md:grid-cols-2">
@@ -191,7 +192,7 @@ export default function PaginaGuia() {
           <ol className="mt-3 space-y-2">
             {guia.leerDiagrama.map((t, i) => (
               <li key={t} className="flex gap-3">
-                <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-lavanda text-sm">
+                <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-rubor text-sm">
                   {i + 1}
                 </span>
                 <span className="pt-0.5">{t}</span>

@@ -1,5 +1,6 @@
 "use client";
 
+import { Lightbulb } from "@phosphor-icons/react/dist/ssr";
 import { equivalenciaRevista, pasosRevista } from "@/lib/revista";
 import { textosPuntos } from "@/lib/textos-puntos";
 import { useIdioma } from "./Idioma";
@@ -34,12 +35,12 @@ export default function PasosRevista({ idPunto }: { idPunto: string }) {
           <ol className="space-y-2">
             {p.pasos.map((t, i) => (
               <li key={i} className="flex gap-3">
-                <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-lavanda text-sm">{i + 1}</span>
+                <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-rubor text-sm">{i + 1}</span>
                 <span className="pt-0.5">{t}</span>
               </li>
             ))}
           </ol>
-          {p.extra && <p className="rounded-xl bg-manteca/60 p-3 text-sm">💡 {p.extra}</p>}
+          {p.extra && <p className="rounded-xl bg-manteca/60 p-3 text-sm"><Lightbulb aria-hidden weight="light" className="inline h-5 w-5 shrink-0 align-[-0.2em]" /> {p.extra}</p>}
         </div>
       )}
     </section>

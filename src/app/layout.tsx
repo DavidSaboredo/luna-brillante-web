@@ -1,20 +1,16 @@
 import type { Metadata, Viewport } from "next";
-import { Cormorant_Garamond, Nunito } from "next/font/google";
+import { Mulish, Parisienne, Playfair_Display } from "next/font/google";
 import Navegacion from "@/components/Navegacion";
+import Pie from "@/components/Pie";
 import { ProveedorIdioma } from "@/components/Idioma";
 import RegistrarSW from "@/components/RegistrarSW";
 import "./globals.css";
 
-const cormorant = Cormorant_Garamond({
-  variable: "--font-cormorant",
-  subsets: ["latin"],
-  weight: ["500", "600", "700"],
-});
+// Títulos de revista, texto cómodo de leer y una firma manuscrita (esta última, solo en detalles)
+const playfair = Playfair_Display({ variable: "--font-playfair", subsets: ["latin"] });
 
-const nunito = Nunito({
-  variable: "--font-nunito",
-  subsets: ["latin"],
-});
+const mulish = Mulish({ variable: "--font-mulish", subsets: ["latin"] });
+const parisienne = Parisienne({ variable: "--font-parisienne", subsets: ["latin"], weight: "400" });
 
 export const metadata: Metadata = {
   title: "Luna Brillante Tejidos",
@@ -24,7 +20,7 @@ export const metadata: Metadata = {
 };
 
 export const viewport: Viewport = {
-  themeColor: "#7a5fb0",
+  themeColor: "#fbf6f0",
 };
 
 export default function RootLayout({
@@ -34,11 +30,12 @@ export default function RootLayout({
 }>) {
   return (
     <html lang="es">
-      <body className={`${cormorant.variable} ${nunito.variable} antialiased`}>
+      <body className={`${playfair.variable} ${mulish.variable} ${parisienne.variable} antialiased`}>
         <ProveedorIdioma>
           <RegistrarSW />
           <Navegacion />
-          <main className="mx-auto max-w-5xl px-4 pb-28 pt-6 lg:pb-12">{children}</main>
+          <main className="mx-auto max-w-6xl px-5 pt-8 md:pt-12">{children}</main>
+          <Pie />
         </ProveedorIdioma>
       </body>
     </html>

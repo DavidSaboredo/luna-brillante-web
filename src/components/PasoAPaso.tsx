@@ -1,5 +1,6 @@
 "use client";
 
+import { Lightbulb } from "@phosphor-icons/react/dist/ssr";
 import { abreviaturasEn, pasoAPaso } from "@/lib/vueltas";
 import { txLista, type Punto } from "@/lib/puntos";
 import { textosPuntos } from "@/lib/textos-puntos";
@@ -21,7 +22,7 @@ export default function PasoAPaso({ punto }: { punto: Punto }) {
         <ol className="mt-4 space-y-4">
           {punto.steps.en.map((paso, i) => (
             <li key={i} className="flex gap-3 rounded-2xl border border-borde bg-crema/40 p-4">
-              <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-lavanda text-sm">{i + 1}</span>
+              <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-rubor text-sm">{i + 1}</span>
               <span className="pt-0.5">{paso}</span>
             </li>
           ))}
@@ -33,7 +34,7 @@ export default function PasoAPaso({ punto }: { punto: Punto }) {
             {vueltas.map((v, i) => (
               <li key={i} className="rounded-2xl border border-borde bg-crema/40 p-4">
                 <div className="flex items-center gap-3">
-                  <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-lavanda text-sm">
+                  <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-rubor text-sm">
                     {i + 1}
                   </span>
                   <h3 className="text-lg leading-tight">{v.titulo}</h3>
@@ -45,7 +46,7 @@ export default function PasoAPaso({ punto }: { punto: Punto }) {
                   {v.explicacion}
                 </p>
                 {v.resultado && (
-                  <p className="mt-2 text-sm text-lavanda-fuerte">
+                  <p className="mt-2 text-sm text-vino">
                     <span aria-hidden>✓ </span>
                     {k.alTerminar} {v.resultado}
                   </p>
@@ -59,7 +60,7 @@ export default function PasoAPaso({ punto }: { punto: Punto }) {
       {tips.length > 0 && (
         <div className="mt-4 rounded-xl bg-manteca/60 p-3 text-sm">
           {tips.map((t) => (
-            <p key={t}>💡 {t}</p>
+            <p key={t}><Lightbulb aria-hidden weight="light" className="inline h-5 w-5 shrink-0 align-[-0.2em]" /> {t}</p>
           ))}
         </div>
       )}

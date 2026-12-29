@@ -104,7 +104,7 @@ export const textosDiagramas = {
     volver: "← Volver a puntos",
     deRevista: "Diagrama de la revista (pasado por Monica)",
     pasoAPaso: "Paso a paso",
-    enlace: "📐 Diagramas de Monica →",
+    enlace: "Diagramas de Monica →",
     grupos: { fantasia: "Puntos fantasía", puntilla: "Puntillas", motivo: "Motivos", esquema: "Esquemas de prendas" } as Record<Grupo, string>,
   },
   en: {
@@ -113,7 +113,7 @@ export const textosDiagramas = {
     volver: "← Back to stitches",
     deRevista: "Chart from the magazine (shared by Monica)",
     pasoAPaso: "Step by step",
-    enlace: "📐 Monica's charts →",
+    enlace: "Monica's charts →",
     grupos: { fantasia: "Fancy stitches", puntilla: "Lace edgings", motivo: "Motifs", esquema: "Garment schematics" } as Record<Grupo, string>,
   },
   pt: {
@@ -122,7 +122,7 @@ export const textosDiagramas = {
     volver: "← Voltar aos pontos",
     deRevista: "Diagrama da revista (enviado pela Monica)",
     pasoAPaso: "Passo a passo",
-    enlace: "📐 Diagramas da Monica →",
+    enlace: "Diagramas da Monica →",
     grupos: { fantasia: "Pontos fantasia", puntilla: "Bicos", motivo: "Motivos", esquema: "Esquemas de peças" } as Record<Grupo, string>,
   },
 };

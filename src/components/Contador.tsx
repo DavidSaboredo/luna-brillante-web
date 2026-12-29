@@ -71,7 +71,7 @@ export default function Contador() {
           placeholder={c.nombreEjemplo}
           className="min-w-0 flex-1 rounded-full border border-borde bg-crema px-4 py-2.5 text-base"
         />
-        <button className="rounded-full bg-lavanda-fuerte px-5 py-2.5 text-sm font-semibold text-white">+ {c.crear}</button>
+        <button className="rounded-full bg-vino px-5 py-2.5 text-sm font-semibold text-white">+ {c.crear}</button>
       </form>
 
       {listo && lista.length === 0 && <p className="text-tinta-suave">{c.vacio}</p>}
@@ -91,7 +91,7 @@ export default function Contador() {
                         setLista((l) => l.filter((x) => x.id !== p.id));
                         setBorrando(null);
                       }}
-                      className="rounded-full bg-lavanda-fuerte px-4 py-2 font-semibold text-white"
+                      className="rounded-full bg-vino px-4 py-2 font-semibold text-white"
                     >
                       {c.borrar}
                     </button>
@@ -131,7 +131,7 @@ export default function Contador() {
                   vibrar();
                   sumar(p.id, "vuelta", 1);
                 }}
-                className="h-16 flex-[1.6] rounded-full bg-lavanda-fuerte px-3 text-lg font-semibold text-white"
+                className="h-16 flex-[1.6] rounded-full bg-vino px-3 text-lg font-semibold text-white"
               >
                 + {c.sumar}
               </button>
@@ -139,10 +139,10 @@ export default function Contador() {
 
             {p.objetivo > 0 && (
               <div className="h-2 overflow-hidden rounded-full bg-crema">
-                <div className="h-full bg-lavanda-fuerte" style={{ width: `${Math.min(100, (p.vuelta / p.objetivo) * 100)}%` }} />
+                <div className="h-full bg-vino" style={{ width: `${Math.min(100, (p.vuelta / p.objetivo) * 100)}%` }} />
               </div>
             )}
-            {terminado && <p className="text-center font-semibold text-lavanda-fuerte">{c.terminado}</p>}
+            {terminado && <p className="text-center font-semibold text-vino">{c.terminado}</p>}
 
             <div className="grid grid-cols-2 gap-3">
               <div className="rounded-2xl bg-crema p-3 text-center">

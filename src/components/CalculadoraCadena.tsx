@@ -29,7 +29,7 @@ export default function CalculadoraCadena({ punto }: { punto: Punto }) {
             inputMode="decimal"
             value={ancho}
             onChange={(e) => setAncho(e.target.value)}
-            className="w-full rounded-xl border border-borde px-3 py-2 outline-none focus:border-lavanda-fuerte"
+            className="w-full rounded-xl border border-borde px-3 py-2 outline-none focus:border-vino"
           />
         </label>
         <label className="space-y-1">
@@ -40,7 +40,7 @@ export default function CalculadoraCadena({ punto }: { punto: Punto }) {
             inputMode="decimal"
             value={muestra}
             onChange={(e) => setMuestra(e.target.value)}
-            className="w-full rounded-xl border border-borde px-3 py-2 outline-none focus:border-lavanda-fuerte"
+            className="w-full rounded-xl border border-borde px-3 py-2 outline-none focus:border-vino"
           />
         </label>
       </div>

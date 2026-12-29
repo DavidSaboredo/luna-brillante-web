@@ -1,5 +1,6 @@
 "use client";
 
+import { ArrowUpRight, BookOpen, Clock, Dress } from "@phosphor-icons/react/dist/ssr";
 import Link from "next/link";
 import CalculadoraCadena from "@/components/CalculadoraCadena";
 import PasoAPaso from "@/components/PasoAPaso";
@@ -33,7 +34,7 @@ function EnlacesPuntos({ titulo, ids }: { titulo: string; ids: string[] }) {
       <p className="mb-2 text-sm text-tinta-suave">{titulo}</p>
       <div className="flex flex-wrap gap-2">
         {lista.map((p) => (
-          <Link key={p.id} href={`/puntos/${p.id}`} className="chip hover:border-lavanda-fuerte">
+          <Link key={p.id} href={`/puntos/${p.id}`} className="chip hover:border-vino">
             {tx(p.name, idioma)}
           </Link>
         ))}
@@ -68,15 +69,15 @@ export default function DetallePuntoVista({ punto, enRevista }: { punto: Punto; 
 
   return (
     <article className="space-y-6">
-      <Link href="/puntos" className="text-sm text-tinta-suave hover:text-tinta">
+      <Link href="/puntos" className="block w-fit text-sm text-tinta-suave hover:text-vino">
         {k.volver}
       </Link>
 
-      <header className={`rounded-[var(--radius-suave)] p-6 md:p-8 ${fondoCategoria(punto.category)}`}>
+      <header className={`rounded-[var(--radius-suave)] p-6 md:p-10 ${fondoCategoria(punto.category)}`}>
         <p className="flex items-center gap-2 text-sm">
           {nombreCategoria(punto.category, idioma)} · <Nivel nivel={punto.difficulty} />
         </p>
-        <h1 className="mt-1 text-4xl md:text-5xl">{nombre}</h1>
+        <h1 className="mt-1 text-[clamp(2.4rem,6vw,4rem)] leading-[1.05]">{nombre}</h1>
         {aka.length > 0 && (
           <p className="mt-1 text-sm">
             {k.tambien}: {aka.join(", ")}
@@ -101,7 +102,7 @@ export default function DetallePuntoVista({ punto, enRevista }: { punto: Punto; 
         {ilustracion && (
           <figure className="tarjeta overflow-hidden bg-gradient-to-b from-crema to-papel">
             {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src={ilustracion} alt={`${nombre}: 3D`} className="aspect-[4/3] w-full object-contain" />
+            <img src={ilustracion} alt={nombre} className="aspect-[4/3] w-full object-cover" />
             <figcaption className="px-3 py-2 text-xs text-tinta-suave">{k.modelado}</figcaption>
           </figure>
         )}
@@ -140,9 +141,9 @@ export default function DetallePuntoVista({ punto, enRevista }: { punto: Punto; 
           <ReproductorVideo video={video} etiqueta={tv.reproducir} />
           <p className="flex flex-wrap items-center gap-x-3 gap-y-1 text-base">
             <strong className="font-medium">{video.titulo}</strong>
-            <span className="text-tinta-suave">⏱ {video.duracion}</span>
+            <span className="text-tinta-suave"><Clock aria-hidden weight="light" className="inline h-5 w-5 shrink-0 align-[-0.2em]" /> {video.duracion}</span>
             <a href={enlaceYoutube(video.id)} target="_blank" rel="noopener noreferrer" className="chip">
-              {tv.verEnYoutube} ↗
+              {tv.verEnYoutube} <ArrowUpRight aria-hidden weight="light" className="inline h-5 w-5 shrink-0 align-[-0.2em]" />
             </a>
           </p>
         </section>
@@ -203,9 +204,9 @@ export default function DetallePuntoVista({ punto, enRevista }: { punto: Punto; 
           <div className="flex flex-col gap-2">
             <Link
               href={`/crear?punto=${punto.id}`}
-              className="rounded-full bg-lavanda-fuerte px-5 py-3 text-center text-sm text-white"
+              className="boton"
             >
-              {k.usarCrear}
+              <Dress weight="light" aria-hidden className="h-6 w-6" /> {k.usarCrear}
             </Link>
           </div>
         </aside>
@@ -233,8 +234,8 @@ export default function DetallePuntoVista({ punto, enRevista }: { punto: Punto; 
                 <p className="mb-2 text-sm text-tinta-suave">{k.enRevista}</p>
                 <div className="flex flex-wrap gap-2">
                   {enRevista.map((r) => (
-                    <Link key={r.id} href="/proyectos" className="chip hover:border-lavanda-fuerte">
-                      ❀ {r.titulo}
+                    <Link key={r.id} href="/proyectos" className="chip hover:border-vino">
+                      <BookOpen aria-hidden weight="light" className="inline h-5 w-5 shrink-0 align-[-0.2em]" /> {r.titulo}
                     </Link>
                   ))}
                 </div>

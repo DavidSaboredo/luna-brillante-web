@@ -54,7 +54,7 @@ export default function CalculadoraLana() {
           </label>
         </div>
         <div className="grid grid-cols-2 gap-3 text-center">
-          <div className="rounded-2xl bg-lavanda p-3">
+          <div className="rounded-2xl bg-rubor p-3">
             <p className="text-xs">{l.resultadoPuntos}</p>
             <p className="font-titulo text-4xl font-semibold">{puntos || "–"}</p>
           </div>

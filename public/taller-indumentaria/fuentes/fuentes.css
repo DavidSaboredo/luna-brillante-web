@@ -1,0 +1,4 @@
+/* Tipografías del taller, las mismas de la app, servidas desde acá para que funcionen sin internet (licencia OFL). */
+@font-face{font-family:'Mulish';font-style:normal;font-weight:200 1000;font-display:swap;src:url(mulish-latin-ext-wght-normal.woff2) format('woff2')}
+@font-face{font-family:'Mulish';font-style:normal;font-weight:200 1000;font-display:swap;src:url(mulish-latin-wght-normal.woff2) format('woff2');unicode-range:U+20-7E, U+A0-FF, U+131, U+152-153, U+2C6, U+2DA, U+2DC, U+300-304, U+308-30A, U+2013-2014, U+2018-201A, U+201C-201E, U+2022, U+2026, U+2039-203A, U+20AC, U+2122, U+2212}
+@font-face{font-family:'Playfair Display';font-style:normal;font-weight:400 900;font-display:swap;src:url(playfair-display-latin-wght-normal.woff2) format('woff2')}

@@ -1,16 +1,11 @@
-export default function LogoLuna({ size = 36 }: { size?: number }) {
+/** Luna creciente en dorado antiguo. En fondos oscuros, pasar `claro`. */
+export default function LogoLuna({ size = 36, claro = false }: { size?: number; claro?: boolean }) {
+  const linea = claro ? "#e6cf9f" : "#a67c3d";
   return (
-    <svg width={size} height={size} viewBox="0 0 48 48" aria-hidden="true">
-      <defs>
-        <linearGradient id="luna" x1="0" y1="0" x2="1" y2="1">
-          <stop offset="0%" stopColor="#f7e9bd" />
-          <stop offset="100%" stopColor="#d9cdf0" />
-        </linearGradient>
-      </defs>
-      <path d="M30 6a18 18 0 1 0 12 30A15 15 0 1 1 30 6Z" fill="url(#luna)" stroke="#8e7cc3" strokeWidth="1.2" />
-      <circle cx="38" cy="12" r="1.6" fill="#d98a9c" />
-      <circle cx="43" cy="20" r="1" fill="#8e7cc3" />
-      <path d="M34 4l.8 1.8L36.6 6.6l-1.8.8L34 9.2l-.8-1.8-1.8-.8 1.8-.8z" fill="#8e7cc3" />
+    <svg width={size} height={size} viewBox="0 0 48 48" aria-hidden="true" className="shrink-0">
+      <path d="M30 6a18 18 0 1 0 12 30A15 15 0 1 1 30 6Z" fill={claro ? "none" : "#f4e8d0"} stroke={linea} strokeWidth="1.3" strokeLinejoin="round" />
+      <path d="M36 8.5c.5 3.6 1.9 5 5.5 5.5-3.6.5-5 1.9-5.5 5.5-.5-3.6-1.9-5-5.5-5.5 3.6-.5 5-1.9 5.5-5.5Z" fill={claro ? "#e6cf9f" : "#8f3f52"} />
+      <circle cx="42.5" cy="24" r="1.1" fill={linea} />
     </svg>
   );
 }

@@ -707,3 +707,20 @@ export function muestraTextura(textura: string, color: string): string {
   muestras.set(clave, url);
   return url;
 }
+
+/** Solo el dibujo (color o relieve) de una baldosa, sin texturas de three: lo usa el taller 3D, que corre en su propia página. */
+export function lienzoTextura(textura: string, color: string, modo: "color" | "bump"): HTMLCanvasElement {
+  const lienzo = document.createElement("canvas");
+  lienzo.width = lienzo.height = TAM;
+  const c = lienzo.getContext("2d")!;
+  datosDe(textura).dibujar(c, modo, color);
+  if (modo === "color") ruido(c, color);
+  else torsionDeHilo(c);
+  return lienzo;
+}
+
+/** Tamaño real de la baldosa (cm) y si tiene huecos. */
+export function datosTextura(textura: string) {
+  const d = datosDe(textura);
+  return { tam: d.tam, calado: d.calado };
+}

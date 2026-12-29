@@ -70,7 +70,7 @@ export function rutaDiagrama(p: Punto) {
   return `/diagramas/${p.diagram.file.split("/").pop()}`;
 }
 
-/** Imagen del punto: el modelado 3D hecho en Blender (public/puntos3d); si todavía no existe, la ilustración anterior. */
+/** Imagen del punto, con el mismo formato y color que las demás (public/muestras); si todavía no existe, la ilustración anterior. */
 export function rutaIlustracion(p: Punto) {
   return renderPunto3D(p.id) ?? (p.illustration ? imagenMejorada(`/ilustraciones/${p.illustration.webp.split("/").pop()}`) : null);
 }
@@ -92,10 +92,10 @@ const COLOR_CATEGORIA: Record<string, string> = {
   tecnicas: "bg-cielo",
   aumentos_disminuciones: "bg-cielo",
   variaciones_lazada: "bg-menta",
-  relieve: "bg-lavanda",
+  relieve: "bg-rubor",
   texturas: "bg-menta",
   racimos: "bg-rosa",
-  calados: "bg-lavanda",
+  calados: "bg-rubor",
   motivos: "bg-rosa",
   bordes: "bg-manteca",
   especiales: "bg-rosa",
@@ -110,7 +110,7 @@ export const CATEGORIA_GRANNY = "granny";
 export const esGranny = (p: Punto) => p.category === CATEGORIA_GRANNY;
 
 export function fondoCategoria(id: string) {
-  return COLOR_CATEGORIA[id] ?? "bg-lavanda";
+  return COLOR_CATEGORIA[id] ?? "bg-rubor";
 }
 
 const normalizar = (t: string) =>

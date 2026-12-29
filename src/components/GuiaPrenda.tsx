@@ -1,5 +1,6 @@
 "use client";
 
+import { ArrowUpRight, Clock, Flower } from "@phosphor-icons/react/dist/ssr";
 import { useMemo, useState } from "react";
 import Link from "next/link";
 import { GUIAS } from "@/lib/guias";
@@ -19,15 +20,15 @@ function VideosDePrenda({ videos }: { videos: Video[] }) {
   return (
     <section className="space-y-3 rounded-2xl border border-borde bg-papel p-4">
       <h3 className="flex items-center gap-2 text-lg">
-        <IconoPlay className="h-5 w-5 text-lavanda-fuerte" /> {tv.deLaPrenda}
+        <IconoPlay className="h-5 w-5 text-vino" /> {tv.deLaPrenda}
       </h3>
       <p className="text-base text-tinta-suave">{tv.deLaPrendaSub}</p>
       <ReproductorVideo key={video.id} video={video} etiqueta={tv.reproducir} />
       <p className="flex flex-wrap items-center gap-x-3 gap-y-1 text-base">
         <strong className="font-medium">{video.titulo}</strong>
-        <span className="text-tinta-suave">⏱ {video.duracion}</span>
-        <a href={enlaceYoutube(video.id)} target="_blank" rel="noopener noreferrer" className="text-sm text-lavanda-fuerte underline">
-          {tv.verEnYoutube} ↗
+        <span className="text-tinta-suave"><Clock aria-hidden weight="light" className="inline h-5 w-5 shrink-0 align-[-0.2em]" /> {video.duracion}</span>
+        <a href={enlaceYoutube(video.id)} target="_blank" rel="noopener noreferrer" className="text-sm text-vino underline">
+          {tv.verEnYoutube} <ArrowUpRight aria-hidden weight="light" className="inline h-5 w-5 shrink-0 align-[-0.2em]" />
         </a>
       </p>
       {videos.length > 1 && (
@@ -40,7 +41,7 @@ function VideosDePrenda({ videos }: { videos: Video[] }) {
                 type="button"
                 aria-pressed={v.id === video.id}
                 onClick={() => setId(v.id)}
-                className={`chip text-left ${v.id === video.id ? "!border-lavanda !bg-lavanda" : ""}`}
+                className={`chip text-left ${v.id === video.id ? "!border-vino !bg-rubor" : ""}`}
               >
                 {v.titulo} · {v.duracion}
               </button>
@@ -67,7 +68,7 @@ const ESCOTES: { id: Escote; nombre: string }[] = [
   { id: "bote", nombre: "Bote" },
 ];
 
-const CAMPO_ENTRADA = "mt-1 w-full rounded-full border border-borde bg-papel px-4 py-2.5 outline-none focus:border-lavanda-fuerte";
+const CAMPO_ENTRADA = "mt-1 w-full rounded-full border border-borde bg-papel px-4 py-2.5 outline-none focus:border-vino";
 
 function SueterDesdeCuello({ puntos, vueltas }: { puntos: number; vueltas: number }) {
   const [e, setE] = useState<EntradaSueter>(ENTRADA_INICIAL);
@@ -84,7 +85,7 @@ function SueterDesdeCuello({ puntos, vueltas }: { puntos: number; vueltas: numbe
       </p>
       <div className="flex flex-wrap gap-2" role="group" aria-label="Tipo de escote">
         {ESCOTES.map((x) => (
-          <button key={x.id} onClick={() => elegirEscote(x.id)} className={`chip ${e.escote === x.id ? "!border-lavanda !bg-lavanda" : ""}`}>
+          <button key={x.id} onClick={() => elegirEscote(x.id)} className={`chip ${e.escote === x.id ? "!border-vino !bg-rubor" : ""}`}>
             {x.nombre}
           </button>
         ))}
@@ -176,7 +177,7 @@ export default function GuiaPrenda({ prendaId, puntos, vueltas }: { prendaId: st
           <h3 className="text-lg">Para empezar</h3>
           <p className="flex flex-wrap gap-2 text-base">
             <span className="chip">Nivel: {g.nivel}</span>
-            <span className="chip">⏱ {g.tiempo}</span>
+            <span className="chip"><Clock aria-hidden weight="light" className="inline h-5 w-5 shrink-0 align-[-0.2em]" /> {g.tiempo}</span>
           </p>
           <div>
             <p className="font-medium">Qué necesitás</p>
@@ -258,10 +259,10 @@ export default function GuiaPrenda({ prendaId, puntos, vueltas }: { prendaId: st
           </details>
         ))}
         <p className="flex flex-wrap gap-x-5 gap-y-1 pt-1">
-          <Link href="/diagramas" className="text-sm text-lavanda-fuerte underline">
-            📐 Puntillas y diagramas de Monica →
+          <Link href="/diagramas" className="text-sm text-vino underline">
+            Puntillas y diagramas de Monica →
           </Link>
-          <Link href="/videos" className="text-sm text-lavanda-fuerte underline">
+          <Link href="/videos" className="text-sm text-vino underline">
             <IconoPlay className="h-3.5 w-3.5 align-[-0.1em]" /> {tv.verVideos}
           </Link>
         </p>
@@ -277,9 +278,9 @@ export default function GuiaPrenda({ prendaId, puntos, vueltas }: { prendaId: st
             return (
               <details key={d.id} className="rounded-2xl border border-borde p-4">
                 <summary className="cursor-pointer py-1 text-base font-medium">
-                  {d.icono} {d.nombre} <span className="text-tinta-suave">· {d.nivel}</span>
+                  <Flower aria-hidden weight="light" className="inline h-5 w-5 shrink-0 align-[-0.2em]" /> {d.nombre} <span className="text-tinta-suave">· {d.nivel}</span>
                   {videoDeco && (
-                    <span className="text-lavanda-fuerte">
+                    <span className="text-vino">
                       {" "}
                       · <IconoPlay className="h-3.5 w-3.5 align-[-0.1em]" />
                     </span>
@@ -290,7 +291,7 @@ export default function GuiaPrenda({ prendaId, puntos, vueltas }: { prendaId: st
                   {videoDeco && (
                     <div className="space-y-2">
                       <p className="text-sm text-tinta-suave">
-                        <IconoPlay className="h-3.5 w-3.5 align-[-0.1em] text-lavanda-fuerte" /> {tv.videoDeco}: {videoDeco.titulo} ·{" "}
+                        <IconoPlay className="h-3.5 w-3.5 align-[-0.1em] text-vino" /> {tv.videoDeco}: {videoDeco.titulo} ·{" "}
                         {videoDeco.duracion}
                       </p>
                       <ReproductorVideo video={videoDeco} etiqueta={tv.reproducir} />
@@ -316,8 +317,8 @@ export default function GuiaPrenda({ prendaId, puntos, vueltas }: { prendaId: st
             ))}
           </ol>
         </details>
-        <Link href="/diagramas" className="inline-block text-sm text-lavanda-fuerte underline">
-          🌼 Ver más motivos en los diagramas de Monica →
+        <Link href="/diagramas" className="inline-block text-sm text-vino underline">
+          Ver más motivos en los diagramas de Monica →
         </Link>
       </section>
     </div>

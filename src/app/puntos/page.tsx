@@ -2,6 +2,7 @@
 
 import { useMemo, useState } from "react";
 import Link from "next/link";
+import { ArrowRight, MagnifyingGlass, PencilLine, Yarn } from "@phosphor-icons/react/dist/ssr";
 import TarjetaPunto from "@/components/TarjetaPunto";
 import { categorias, CATEGORIA_GRANNY, coincide, esGranny, niveles, puntos, tx } from "@/lib/puntos";
 import { useIdioma } from "@/components/Idioma";
@@ -33,31 +34,41 @@ export default function PaginaPuntos() {
   const sueltos = resultado.filter((p) => !esGranny(p));
 
   return (
-    <div className="space-y-6">
-      <header>
-        <h1 className="text-4xl">{k.titulo}</h1>
+    <div className="space-y-7">
+      <header className="encabezado">
+        <h1>{k.titulo}</h1>
         <p className="text-tinta-suave">{k.sub(totalPuntos)}</p>
-        <Link href="/puntadas" className="mt-2 inline-block text-sm text-lavanda-fuerte underline">
-          {k.enlace3d}
-        </Link>
-        <Link href="/diagramas" className="mt-2 block text-sm text-lavanda-fuerte underline">
-          {textosDiagramas[idioma].enlace}
-        </Link>
       </header>
 
-      <input
+      <div className="grid gap-3 md:grid-cols-2">
+        {[
+          { href: "/puntadas", texto: k.enlace3d, Icono: Yarn },
+          { href: "/diagramas", texto: textosDiagramas[idioma].enlace, Icono: PencilLine },
+        ].map(({ href, texto, Icono }) => (
+          <Link key={href} href={href} className="group flex items-center gap-4 rounded-[var(--radius-suave)] bg-rubor px-5 py-4 font-titulo text-xl leading-snug">
+            <Icono weight="thin" aria-hidden className="h-10 w-10 shrink-0 text-vino" />
+            <span className="flex-1">{texto.replace(" →", "")}</span>
+            <ArrowRight weight="light" aria-hidden className="h-6 w-6 shrink-0 text-vino transition-transform group-hover:translate-x-1" />
+          </Link>
+        ))}
+      </div>
+
+      <div className="relative">
+        <MagnifyingGlass weight="light" aria-hidden className="pointer-events-none absolute left-5 top-1/2 h-6 w-6 -translate-y-1/2 text-vino" />
+        <input
         type="search"
         value={texto}
         onChange={(e) => setTexto(e.target.value)}
         placeholder={k.buscar}
         aria-label={k.buscar}
-        className="w-full rounded-full border border-borde bg-papel px-5 py-3 outline-none focus:border-lavanda-fuerte"
-      />
+        className="w-full rounded-full border border-borde bg-papel py-3.5 pl-14 pr-5 outline-none focus:border-vino"
+        />
+      </div>
 
-      <div className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1">
+      <div className="sin-barra -mx-5 flex gap-2 overflow-x-auto px-5 md:mx-0 md:flex-wrap md:px-0">
         <button
           onClick={() => setCategoria(null)}
-          className={`chip shrink-0 ${!categoria ? "!border-lavanda !bg-lavanda" : ""}`}
+          className={`chip shrink-0 ${!categoria ? "!border-vino !bg-rubor" : ""}`}
         >
           {k.todos}
         </button>
@@ -65,7 +76,7 @@ export default function PaginaPuntos() {
           <button
             key={c.id}
             onClick={() => setCategoria(categoria === c.id ? null : c.id)}
-            className={`chip shrink-0 ${categoria === c.id ? "!border-lavanda !bg-lavanda" : ""}`}
+            className={`chip shrink-0 ${categoria === c.id ? "!border-vino !bg-rubor" : ""}`}
           >
             {tx(c.name, idioma)}
           </button>
@@ -77,7 +88,7 @@ export default function PaginaPuntos() {
           <button
             key={n.nivel}
             onClick={() => setNivel(nivel === n.nivel ? null : n.nivel)}
-            className={`chip ${nivel === n.nivel ? "!border-rosa !bg-rosa" : ""}`}
+            className={`chip ${nivel === n.nivel ? "!border-vino !bg-rubor" : ""}`}
           >
             {tx(n.nombre, idioma)}
           </button>
@@ -85,7 +96,7 @@ export default function PaginaPuntos() {
       </div>
 
       {grannies.length > 0 && (
-        <section aria-labelledby="titulo-granny" className="space-y-4 rounded-[var(--radius-suave)] bg-manteca/60 p-4 md:p-6">
+        <section aria-labelledby="titulo-granny" className="space-y-4 rounded-[var(--radius-suave)] bg-manteca/70 p-4 md:p-8">
           <div>
             <h2 id="titulo-granny" className="text-3xl">
               {k.granny}
