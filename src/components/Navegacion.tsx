@@ -4,18 +4,17 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import type { Icon } from "@phosphor-icons/react";
-import { BookOpen, Calculator, DotsThree, Dress, Flower, MoonStars, PlayCircle, Yarn } from "@phosphor-icons/react/dist/ssr";
+import { BookOpen, Calculator, DotsThree, Dress, MoonStars, PlayCircle, Yarn } from "@phosphor-icons/react/dist/ssr";
 import LogoLuna from "./LogoLuna";
 import { SelectorIdioma, useIdioma } from "./Idioma";
 
-type Clave = "inicio" | "puntos" | "revista" | "crear" | "videos" | "modelos" | "herramientas";
+type Clave = "inicio" | "puntos" | "revista" | "crear" | "videos" | "herramientas";
 export const SECCIONES: { href: string; clave: Clave; Icono: Icon }[] = [
   { href: "/", clave: "inicio", Icono: MoonStars },
   { href: "/puntos", clave: "puntos", Icono: Yarn },
   { href: "/crear", clave: "crear", Icono: Dress },
   { href: "/proyectos", clave: "revista", Icono: BookOpen },
   { href: "/videos", clave: "videos", Icono: PlayCircle },
-  { href: "/modelos", clave: "modelos", Icono: Flower },
   { href: "/herramientas", clave: "herramientas", Icono: Calculator },
 ];
 /** En el celular entran cómodas cuatro secciones; el resto va en "Más". */

@@ -14,6 +14,8 @@ const nextConfig: NextConfig = {
       { source: "/proyectos/:id", destination: "/proyectos", permanent: false },
       // Los dos talleres ahora son uno solo.
       { source: "/crear/indumentaria", destination: "/crear", permanent: false },
+      // La sección Modelos se retiró.
+      { source: "/modelos", destination: "/puntos", permanent: false },
     ];
   },
   async headers() {
