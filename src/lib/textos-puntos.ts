@@ -57,9 +57,6 @@ const es = {
     titulo: "Cómo lo dicen las tejedoras",
     enRevistas: "En las revistas:",
     enApp: "En esta app lo ves como",
-    fotos: "Fotos reales paso a paso",
-    esquema: "Esquema paso a paso",
-    deRevistas: "de las revistas",
   },
 };
 
@@ -122,9 +119,6 @@ const en: Dic = {
     titulo: "How crocheters call it",
     enRevistas: "In the magazines:",
     enApp: "In this app you see it as",
-    fotos: "Real step-by-step photos",
-    esquema: "Step-by-step diagram",
-    deRevistas: "from the magazines",
   },
 };
 
@@ -185,9 +179,6 @@ const pt: Dic = {
     titulo: "Como as tecelãs chamam",
     enRevistas: "Nas revistas:",
     enApp: "Neste app você vê como",
-    fotos: "Fotos reais passo a passo",
-    esquema: "Esquema passo a passo",
-    deRevistas: "das revistas",
   },
 };
 

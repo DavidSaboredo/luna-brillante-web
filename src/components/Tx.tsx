@@ -13,9 +13,3 @@ export function useTexto() {
 export default function Tx({ k, c }: { k: ClavePagina; c?: string }) {
   return <>{useTexto()(k, c)}</>;
 }
-
-/** Imagen cuyo texto alternativo se traduce. */
-export function ImgTx({ src, k, className }: { src: string; k: ClavePagina; className?: string }) {
-  // eslint-disable-next-line @next/next/no-img-element
-  return <img src={src} alt={useTexto()(k)} loading="lazy" className={className} />;
-}

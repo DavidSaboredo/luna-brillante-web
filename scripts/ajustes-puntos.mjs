@@ -54,7 +54,7 @@ export const fondoPorColor = {
 };
 
 /** Otra foto del mismo punto cuando la principal tiene mal color. */
-export const fuentes = { fans_on_dc: "public/mejoradas/fotos/fans_on_dc-1.webp" };
+export const fuentes = { fans_on_dc: "output/imagenes-de-revistas/mejoradas/fotos/fans_on_dc-1.webp" };
 
 /** Reparto manual de hilos: (r, g, b) → número de color en `colores`. */
 export const separar = {

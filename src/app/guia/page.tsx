@@ -3,8 +3,7 @@ import Link from "next/link";
 import { buscarPunto } from "@/lib/puntos";
 import { guia } from "@/lib/proyectos";
 import { guiaRevista as g } from "@/lib/revista";
-import { imagenMejorada } from "@/lib/imagenes";
-import Tx, { ImgTx } from "@/components/Tx";
+import Tx from "@/components/Tx";
 
 export const metadata = { title: "Guía de puntos y símbolos · Luna Brillante" };
 
@@ -159,7 +158,6 @@ export default function PaginaGuia() {
             </div>
           ))}
         </div>
-        <ImgTx src={imagenMejorada("/revista/pasos/aguja-y-hebra.webp")} k="guia.altAgujaHebra" className="mt-3 w-full rounded-2xl" />
       </section>
 
       <section className="tarjeta p-5">
@@ -172,8 +170,6 @@ export default function PaginaGuia() {
             </div>
           ))}
         </div>
-        <ImgTx src={imagenMejorada("/revista/pasos/union-prendas.webp")} k="guia.altUnionPrendas" className="mt-3 w-full rounded-2xl" />
-        <ImgTx src={imagenMejorada("/revista/pasos/union-motivos.webp")} k="guia.altUnionMotivos" className="mt-3 w-full rounded-2xl" />
         <h3 className="mt-5 text-lg"><Tx k="guia.terminaciones" /></h3>
         <ul className="mt-2 space-y-1.5 text-sm">
           {g.terminaciones.map((t) => (

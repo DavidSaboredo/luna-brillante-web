@@ -8,7 +8,6 @@ const mapa = JSON.parse(await fs.readFile('src/data/imagenes-mejoradas.json', 'u
 const puntos = JSON.parse(await fs.readFile('src/data/puntos.json', 'utf8')).stitches;
 const fotos = JSON.parse(await fs.readFile('src/data/fotos.json', 'utf8'));
 const proyectos = JSON.parse(await fs.readFile('src/data/proyectos.json', 'utf8')).proyectos;
-const pasos = JSON.parse(await fs.readFile('src/data/fotos-revista.json', 'utf8'));
 const archivos = (await fs.readdir('public', { recursive: true })).map(f => f.replaceAll('\\', '/'))
   .filter(f => /^(fotos|ilustraciones|revista)\/.*\.(webp|jpe?g|png)$/i.test(f));
 const errores = [];
@@ -28,10 +27,8 @@ for (const entrada of informe) {
 for (const archivo of archivos) if (!mapa['/' + archivo]) errores.push(`Imagen sin procesar: ${archivo}`);
 const referencias = [
   ...Object.values(fotos).flat().map(f => f.archivo),
-  ...Object.values(pasos).map(p => p.src),
   ...proyectos.flatMap(p => [p.portada, ...p.imagenes.map(i => i.src)]),
   ...puntos.filter(p => p.illustration).map(p => `/ilustraciones/${p.illustration.webp.split('/').pop()}`),
-  ...['aguja-y-hebra', 'union-motivos', 'union-prendas'].map(id => `/revista/pasos/${id}.webp`),
 ];
 for (const referencia of referencias) if (!mapa[referencia]) errores.push(`Referencia sin versión: ${referencia}`);
 if (informe.length !== archivos.length || Object.keys(mapa).length !== archivos.length) errores.push('Recuento de catálogo incorrecto');

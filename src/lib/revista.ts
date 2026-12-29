@@ -1,10 +1,7 @@
 import fotos from "@/data/fotos-revista.json";
 import guia from "@/data/guia-revista.json";
-import { imagenMejorada } from "@/lib/imagenes";
 
 export interface PasoRevista {
-  src: string;
-  tipo: "foto" | "esquema";
   titulo: string;
   pasos: string[];
   extra?: string;
@@ -12,10 +9,9 @@ export interface PasoRevista {
 
 const porPunto = fotos as Record<string, PasoRevista>;
 
-/** Fotos o esquemas paso a paso tomados de las revistas, por punto de la biblioteca. */
+/** Pasos explicados en palabras, por punto de la biblioteca. */
 export function pasosRevista(idPunto: string): PasoRevista | null {
-  const paso = porPunto[idPunto];
-  return paso ? { ...paso, src: imagenMejorada(paso.src) } : null;
+  return porPunto[idPunto] ?? null;
 }
 
 export const guiaRevista = guia;

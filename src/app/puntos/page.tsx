@@ -2,12 +2,11 @@
 
 import { useMemo, useState } from "react";
 import Link from "next/link";
-import { ArrowRight, MagnifyingGlass, PencilLine, Yarn } from "@phosphor-icons/react/dist/ssr";
+import { ArrowRight, MagnifyingGlass, Yarn } from "@phosphor-icons/react/dist/ssr";
 import TarjetaPunto from "@/components/TarjetaPunto";
 import { categorias, CATEGORIA_GRANNY, coincide, esGranny, niveles, puntos, tx } from "@/lib/puntos";
 import { useIdioma } from "@/components/Idioma";
 import { textosPuntos } from "@/lib/textos-puntos";
-import { textosDiagramas } from "@/lib/diagramas";
 
 // Los granny son estructuras armadas con puntos: tienen su propia sección y no se mezclan con los puntos sueltos.
 const categoriasPuntos = categorias.filter((c) => c.id !== CATEGORIA_GRANNY);
@@ -40,10 +39,9 @@ export default function PaginaPuntos() {
         <p className="text-tinta-suave">{k.sub(totalPuntos)}</p>
       </header>
 
-      <div className="grid gap-3 md:grid-cols-2">
+      <div className="grid gap-3">
         {[
           { href: "/puntadas", texto: k.enlace3d, Icono: Yarn },
-          { href: "/diagramas", texto: textosDiagramas[idioma].enlace, Icono: PencilLine },
         ].map(({ href, texto, Icono }) => (
           <Link key={href} href={href} className="group flex items-center gap-4 rounded-[var(--radius-suave)] bg-rubor px-5 py-4 font-titulo text-xl leading-snug">
             <Icono weight="thin" aria-hidden className="h-10 w-10 shrink-0 text-vino" />

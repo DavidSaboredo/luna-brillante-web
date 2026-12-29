@@ -259,9 +259,6 @@ export default function GuiaPrenda({ prendaId, puntos, vueltas }: { prendaId: st
           </details>
         ))}
         <p className="flex flex-wrap gap-x-5 gap-y-1 pt-1">
-          <Link href="/diagramas" className="text-sm text-vino underline">
-            Puntillas y diagramas de Monica →
-          </Link>
           <Link href="/videos" className="text-sm text-vino underline">
             <IconoPlay className="h-3.5 w-3.5 align-[-0.1em]" /> {tv.verVideos}
           </Link>
@@ -317,9 +314,6 @@ export default function GuiaPrenda({ prendaId, puntos, vueltas }: { prendaId: st
             ))}
           </ol>
         </details>
-        <Link href="/diagramas" className="inline-block text-sm text-vino underline">
-          Ver más motivos en los diagramas de Monica →
-        </Link>
       </section>
     </div>
   );

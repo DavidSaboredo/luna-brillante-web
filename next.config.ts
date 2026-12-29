@@ -16,6 +16,8 @@ const nextConfig: NextConfig = {
       { source: "/crear/indumentaria", destination: "/crear", permanent: false },
       // La sección Modelos se retiró.
       { source: "/modelos", destination: "/puntos", permanent: false },
+      // Los diagramas fotografiados de revistas también se retiraron.
+      { source: "/diagramas", destination: "/puntos", permanent: false },
     ];
   },
   async headers() {

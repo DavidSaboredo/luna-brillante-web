@@ -25,13 +25,6 @@ export default function PasosRevista({ idPunto }: { idPunto: string }) {
 
       {p && (
         <div className="mt-4 space-y-3">
-          <figure className="overflow-hidden rounded-2xl border border-borde">
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src={p.src} alt={p.titulo} loading="lazy" className="w-full" />
-            <figcaption className="bg-crema/60 px-3 py-2 text-xs text-tinta-suave">
-              {p.tipo === "foto" ? k.fotos : k.esquema} · {p.titulo} · {k.deRevistas}
-            </figcaption>
-          </figure>
           <ol className="space-y-2">
             {p.pasos.map((t, i) => (
               <li key={i} className="flex gap-3">

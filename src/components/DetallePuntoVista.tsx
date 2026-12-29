@@ -11,7 +11,7 @@ import { Nivel } from "@/components/TarjetaPunto";
 import { useIdioma } from "@/components/Idioma";
 import { textosPuntos } from "@/lib/textos-puntos";
 import { fotosTejedora } from "@/lib/fotos-tejedora";
-import { diagramaDeRevista, diagramasPorVueltas, pasosDe, textosDiagramas } from "@/lib/diagramas";
+import { diagramasPorVueltas, pasosDe, textosDiagramas } from "@/lib/diagramas";
 import {
   buscarPunto,
   fondoCategoria,
@@ -50,7 +50,6 @@ export default function DetallePuntoVista({ punto, enRevista }: { punto: Punto; 
   // Si Monica tejió una muestra, arriba va su foto real en lugar del modelado 3D.
   const [fotoReal, ...otrasMuestras] = fotosTejedora(punto.id);
   const ilustracion = fotoReal ? null : rutaIlustracion(punto);
-  const deRevista = diagramaDeRevista(punto.id);
   const pasos = pasosDe(punto.id);
   const video = videoDePunto(punto.id);
   const tv = textosVideos[idioma];
@@ -156,18 +155,6 @@ export default function DetallePuntoVista({ punto, enRevista }: { punto: Punto; 
             <a href={pasos.archivo} target="_blank" rel="noopener noreferrer">
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img src={pasos.archivo} alt={`${nombre}: ${pasos.nombre[idioma]}`} loading="lazy" className="w-full bg-white object-contain" />
-            </a>
-          </figure>
-        </section>
-      )}
-
-      {deRevista && (
-        <section className="space-y-2">
-          <h2 className="text-xl">{textosDiagramas[idioma].deRevista}</h2>
-          <figure className="tarjeta overflow-hidden">
-            <a href={deRevista.archivo} target="_blank" rel="noopener noreferrer">
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src={deRevista.archivo} alt={`${nombre}: ${deRevista.nombre[idioma]}`} loading="lazy" className="max-h-[28rem] w-full bg-papel object-contain" />
             </a>
           </figure>
         </section>
