@@ -2,7 +2,7 @@
 // - Archivos estáticos (_next/static, imágenes, diagramas): primero la copia guardada.
 // - Páginas: primero la red; si no hay señal, la última copia guardada.
 // - /api nunca se guarda.
-const VERSION = "v98";
+const VERSION = "v99";
 const CACHE = `luna-${VERSION}`;
 const RUTAS = ["/", "/puntos", "/puntadas", "/proyectos", "/herramientas", "/crear", "/taller-indumentaria/index.html", "/taller-indumentaria/adaptador.js", "/taller-indumentaria/idiomas.js", "/videos", "/guia", "/privacidad"];
 
