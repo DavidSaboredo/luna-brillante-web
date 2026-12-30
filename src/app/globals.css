@@ -248,7 +248,7 @@ h3 {
   display: none;
 }
 @page {
-  margin: 12mm;
+  margin: 10mm;
 }
 @media print {
   html:has(#hoja) {

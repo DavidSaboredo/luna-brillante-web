@@ -1,6 +1,6 @@
 "use client";
 
-import { CaretDown, Printer } from "@phosphor-icons/react/dist/ssr";
+import { CaretDown, FilePdf, Printer } from "@phosphor-icons/react/dist/ssr";
 import Link from "next/link";
 import { useState } from "react";
 import { GUIA_PRENDAS } from "@/lib/guia-prendas";
@@ -101,12 +101,15 @@ export default function Patron({
   impreso = false,
   onMuestra,
   onReal,
+  onPdf,
 }: {
   d: MiPrenda;
   impreso?: boolean;
   onMuestra?: (punto: string, m: Muestra) => void;
   /** Imprimir una pieza en tamaño real */
   onReal?: (x: PiezaPatron) => void;
+  /** Guardar el molde de una pieza en PDF */
+  onPdf?: (x: PiezaPatron) => void;
 }) {
   const { idioma } = useIdioma();
   const t = textosMiPrenda[idioma];
@@ -215,9 +218,12 @@ export default function Patron({
                   <Medidas l={medidasDe(x, t, n)} />
                   <Nota textos={[x.pieza.nota, tramos > 1 ? fmt(t.tramos, { n: tramos }) : ""]} />
                   {!impreso && onReal && x.molde.forma !== "rect" && (
-                    <button onClick={() => onReal(x)} className="mt-auto flex min-h-11 items-center gap-2 text-left text-vino underline underline-offset-4">
-                      <Printer aria-hidden className="h-5 w-5 shrink-0" /> {fmt(t.real, { n: hojas })}
-                    </button>
+                    <div className="mt-auto">
+                      <BotonPdf texto={t.pdfMolde} onClick={() => onPdf?.(x)} />
+                      <button onClick={() => onReal(x)} className="flex min-h-11 items-center gap-2 text-left text-vino underline underline-offset-4">
+                        <Printer aria-hidden className="h-5 w-5 shrink-0" /> {fmt(t.real, { n: hojas })}
+                      </button>
+                    </div>
                   )}
                 </li>
               );
@@ -272,9 +278,12 @@ export default function Patron({
                       </ol>
                       {conForma && <Medidas l={medidasDe(x, t, n)} />}
                       {!impreso && onReal && conForma && (
-                        <button onClick={() => onReal(x)} className="flex min-h-11 items-center gap-2 text-left text-vino underline underline-offset-4">
-                          <Printer aria-hidden className="h-5 w-5 shrink-0" /> {fmt(t.realTejer, { n: hojasDe(x.molde).length })}
-                        </button>
+                        <div>
+                          <BotonPdf texto={t.pdfMolde} onClick={() => onPdf?.(x)} />
+                          <button onClick={() => onReal(x)} className="flex min-h-11 items-center gap-2 text-left text-vino underline underline-offset-4">
+                            <Printer aria-hidden className="h-5 w-5 shrink-0" /> {fmt(t.realTejer, { n: hojasDe(x.molde).length })}
+                          </button>
+                        </div>
                       )}
                       <Nota textos={[x.pieza.nota, segunda(x)]} />
                       <p className="text-sm text-tinta-suave">
@@ -340,6 +349,14 @@ export default function Patron({
         {!impreso && videos.length > 0 && <VideosDePrenda videos={videos} />}
       </section>
     </div>
+  );
+}
+
+function BotonPdf({ texto, onClick }: { texto: string; onClick: () => void }) {
+  return (
+    <button onClick={onClick} className="flex min-h-11 items-center gap-2 text-left text-vino underline underline-offset-4">
+      <FilePdf aria-hidden className="h-5 w-5 shrink-0" /> {texto}
+    </button>
   );
 }
 

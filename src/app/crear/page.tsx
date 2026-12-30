@@ -1,6 +1,6 @@
 "use client";
 
-import { ArrowLeft, ArrowRight, ArrowsClockwise, Check, Printer, X } from "@phosphor-icons/react/dist/ssr";
+import { ArrowLeft, ArrowRight, ArrowsClockwise, Check, FilePdf, Printer, X } from "@phosphor-icons/react/dist/ssr";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { createPortal, flushSync } from "react-dom";
@@ -12,7 +12,7 @@ import Patron from "@/components/crear/Patron";
 import { useIdioma } from "@/components/Idioma";
 import { escribirDisenos, leerDisenos } from "@/lib/disenos-guardados";
 import { TALLES } from "@/lib/medidas";
-import { conPunto, nuevaPrenda, partesDe, prendaDe, revisar, type MiPrenda, type PiezaPatron } from "@/lib/mi-prenda";
+import { conPunto, nuevaPrenda, partesDe, piezasDelPatron, prendaDe, revisar, type MiPrenda, type PiezaPatron } from "@/lib/mi-prenda";
 import { buscarPunto } from "@/lib/puntos";
 import { crearPuente, recetaDe, zonaTocada, type ApiTaller, type DisenoGuardado } from "@/lib/taller-unido";
 import { fmt, nom } from "@/lib/textos-crear";
@@ -48,6 +48,7 @@ export default function PaginaMiPrenda() {
   const [parteId, setParteId] = useState("forma");
   const [atras, setAtras] = useState(false);
   const [imprimir, setImprimir] = useState<PiezaPatron | "patron" | null>(null);
+  const [enPdf, setEnPdf] = useState<PiezaPatron | "patron" | null>(null);
   const contenido = useRef<HTMLDivElement>(null);
   const avanzados = useRef(0);
   const actual = useRef(d);
@@ -261,6 +262,35 @@ export default function PaginaMiPrenda() {
     const fotos = [...document.querySelectorAll<HTMLImageElement>("#hoja img")].map((i) => i.decode().catch(() => {}));
     Promise.race([Promise.all(fotos), new Promise((r) => setTimeout(r, 4000))]).then(() => window.print());
   };
+  // el armador de PDF es pesado: se trae al llegar al patrón, así después sale al toque
+  useEffect(() => {
+    if (paso === 4) import("@/lib/pdf").catch(() => {});
+  }, [paso]);
+
+  const hacerPdf = async (que: PiezaPatron | "patron") => {
+    if (!d || !prenda || enPdf) return;
+    flushSync(() => {
+      setAviso(t.pdfArmando);
+      setEnPdf(que);
+    });
+    try {
+      const { crearPdf, guardarPdf } = await import("@/lib/pdf");
+      const caja = document.getElementById("para-pdf")!;
+      const fotos = [...caja.querySelectorAll("img")].map((i) => i.decode().catch(() => {}));
+      await Promise.race([Promise.all([document.fonts.ready, ...fotos]), new Promise((r) => setTimeout(r, 4000))]);
+      const nombre = d.nombre.trim() || nom(prenda.nombre, idioma);
+      const titulo = [nombre, que !== "patron" && nom(que.pieza.nombre, idioma), fmt(t.talle, { t: d.opciones.talle })].filter(Boolean).join(" · ");
+      const blob = await crearPdf({ titulo, patron: caja.querySelector<HTMLElement>("[data-patron]"), hojas: [...caja.querySelectorAll<HTMLElement>(".hoja-real")] });
+      const archivo = titulo.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
+      setAviso((await guardarPdf(blob, `${archivo}.pdf`)) === "descargado" ? t.pdfListo : "");
+    } catch (e) {
+      console.error(e);
+      setAviso(t.pdfError);
+    } finally {
+      setEnPdf(null);
+    }
+  };
+
   useEffect(() => {
     const fin = () => setImprimir(null);
     window.addEventListener("afterprint", fin);
@@ -318,7 +348,7 @@ export default function PaginaMiPrenda() {
             )}
             {paso === 4 && d && prenda && (
               <>
-                <Patron d={d} onMuestra={(id, m) => setD({ ...d, porPunto: { ...d.porPunto, [id]: m } })} onReal={mandarAImprimir} />
+                <Patron d={d} onMuestra={(id, m) => setD({ ...d, porPunto: { ...d.porPunto, [id]: m } })} onReal={mandarAImprimir} onPdf={hacerPdf} />
                 <div className="mx-auto max-w-4xl px-4 pb-8">
                   <label className="block">
                     <span className="mb-1 block font-semibold">{t.nombre}</span>
@@ -337,12 +367,12 @@ export default function PaginaMiPrenda() {
         </div>
 
         {paso > 1 && (
-          <div className="shrink-0 border-t border-borde bg-papel px-4 pb-[calc(0.6rem+env(safe-area-inset-bottom))] pt-2.5">
+          <div className="shrink-0 border-t border-borde bg-papel px-3 sm:px-4 pb-[calc(0.6rem+env(safe-area-inset-bottom))] pt-2.5">
             <p role="status" className={aviso && aviso !== t.guardado ? "pb-2 text-sm" : "sr-only"}>
               {aviso}
             </p>
-            <div className="mx-auto flex max-w-3xl items-center gap-2.5">
-              <button onClick={() => ir((paso - 1) as Paso)} aria-label={t.atras} className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full border border-borde text-vino hover:bg-rubor">
+            <div className="mx-auto flex max-w-3xl items-center gap-2 sm:gap-2.5">
+              <button onClick={() => ir((paso - 1) as Paso)} aria-label={t.atras} className="flex h-11 w-11 shrink-0 sm:h-12 sm:w-12 items-center justify-center rounded-full border border-borde text-vino hover:bg-rubor">
                 <ArrowLeft aria-hidden className="h-6 w-6" />
               </button>
               {paso < 4 ? (
@@ -351,11 +381,14 @@ export default function PaginaMiPrenda() {
                 </button>
               ) : (
                 <>
-                  <button onClick={guardar} className="boton boton-linea min-h-12 flex-1 justify-center !px-3">
-                    {aviso === t.guardado && <Check aria-hidden className="h-5 w-5" />} {aviso === t.guardado ? t.guardado : t.guardar}
+                  <button onClick={guardar} className="boton boton-linea min-h-12 flex-1 justify-center !px-2 sm:!px-4">
+                    {aviso === t.guardado && <Check aria-hidden className="hidden h-5 w-5 sm:block" />} {aviso === t.guardado ? t.guardado : t.guardar}
                   </button>
-                  <button onClick={() => mandarAImprimir("patron")} className="boton min-h-12 flex-[1.4] justify-center whitespace-nowrap !px-3">
-                    <Printer aria-hidden className="h-5 w-5 shrink-0" /> {t.imprimir}
+                  <button onClick={() => hacerPdf("patron")} disabled={!!enPdf} className="boton min-h-12 flex-[1.4] justify-center whitespace-nowrap !px-2 sm:!px-4">
+                    <FilePdf aria-hidden className="hidden h-5 w-5 shrink-0 sm:block" /> {t.pdf}
+                  </button>
+                  <button onClick={() => mandarAImprimir("patron")} aria-label={t.imprimir} title={t.imprimir} className="flex h-11 w-11 shrink-0 sm:h-12 sm:w-12 items-center justify-center rounded-full border border-borde text-vino hover:bg-rubor">
+                    <Printer aria-hidden className="h-6 w-6" />
                   </button>
                 </>
               )}
@@ -364,6 +397,21 @@ export default function PaginaMiPrenda() {
         )}
       </div>
 
+      {/* fuera de la vista: de acá se copia el PDF */}
+      {enPdf && d &&
+        createPortal(
+          <div id="para-pdf" aria-hidden className="pointer-events-none absolute left-[-10000px] top-0 w-[820px] print:hidden">
+            {enPdf === "patron" && (
+              <div data-patron>
+                <Patron d={d} impreso />
+              </div>
+            )}
+            {(enPdf === "patron" ? piezasDelPatron(d).filter((x) => x.tecnica === "tela" && x.molde.forma !== "rect") : [enPdf]).map((x) => (
+              <Hojas key={x.clave} d={d} x={x} />
+            ))}
+          </div>,
+          document.body,
+        )}
       {imprimir && d && createPortal(<div id="hoja">{imprimir === "patron" ? <Patron d={d} impreso /> : <Hojas d={d} x={imprimir} />}</div>, document.body)}
     </>
   );

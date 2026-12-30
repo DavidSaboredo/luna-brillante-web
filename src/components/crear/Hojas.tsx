@@ -7,8 +7,8 @@ import { textosMiPrenda } from "@/lib/textos-mi-prenda";
 import { useIdioma } from "../Idioma";
 
 // Lo que entra cómodo en A4 y en carta, en cm
-const HOJA_W = 18;
-const HOJA_H = 24;
+const HOJA_W = 19;
+const HOJA_H = 25;
 
 /** Hojas que hacen falta para el molde en tamaño real. Las piezas simétricas van por la mitad, al doblez. */
 export function hojasDe(m: Molde) {
