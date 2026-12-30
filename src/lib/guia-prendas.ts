@@ -31,6 +31,38 @@ const COMUN_CUIDADO = [
 ];
 
 export const GUIA_PRENDAS: Record<string, GuiaDePrenda> = {
+  basica_remera: {
+    nivel: "Fácil",
+    tiempo: "Entre 4 y 8 horas si solo tejés los bordes; de 15 a 25 si la tejés entera",
+    materiales: ["Aguja e hilo de coser del color de la tela", "Alfileres"],
+    pasos: [],
+    cuidado: ["Si no sabés qué ancho elegir, medí una remera que te quede bien, de axila a axila, y comparala con el ancho del delantero.", ...COMUN_CUIDADO],
+    decorar: "Una flor chica en el pecho o una hilera de florcitas siguiendo el escote.",
+  },
+  basica_pantalon: {
+    nivel: "Intermedio",
+    tiempo: "Entre 6 y 10 horas con las piernas de tela; más de 35 si lo tejés entero, según el punto",
+    materiales: ["Elástico de 3 cm de ancho para la cintura", "Aguja e hilo de coser resistente", "Alfileres"],
+    pasos: [],
+    cuidado: ["Antes de cortar la tela definitiva, probá el molde en una tela barata: el tiro es lo que más cambia de un cuerpo a otro.", "Si lo tejés entero, elegí un punto cerrado o sumale un forro.", ...COMUN_CUIDADO],
+    decorar: "Un borde calado en el ruedo o una tira de crochet a lo largo del costado.",
+  },
+  basica_pollera: {
+    nivel: "Fácil",
+    tiempo: "Entre 4 y 8 horas con los paños de tela; de 15 a 25 si la tejés entera",
+    materiales: ["Elástico de 3 cm de ancho para la cintura", "Aguja e hilo de coser del color de la tela", "Alfileres"],
+    pasos: [],
+    cuidado: ["Lavá la tela antes de cortarla, para que no encoja después.", ...COMUN_CUIDADO],
+    decorar: "Una franja de puntilla unos centímetros por encima del ruedo.",
+  },
+  basica_vestido: {
+    nivel: "Intermedio",
+    tiempo: "Entre 15 y 40 horas, según cuántas partes tejas",
+    materiales: ["Aguja e hilo de coser del color de la tela", "Alfileres"],
+    pasos: [],
+    cuidado: ["Probate el cuerpo antes de unir la falda: la costura tiene que caer en tu cintura.", "Lavalo a mano y secalo acostado, para que la falda no estire el cuerpo.", ...COMUN_CUIDADO],
+    decorar: "Una flor tejida en la cintura, a un costado.",
+  },
   blusa_entredos: {
     nivel: "Fácil",
     tiempo: "Entre 6 y 10 horas de tejido, más la costura",

@@ -1,7 +1,9 @@
 // Datos del taller "Crear prenda": prendas, zonas, telas, medidas y cómo se ven los puntos.
 // Las medidas por talle y las piezas (espalda, delantero, mangas…) salen de las revistas.
 import { buscarPunto, textoRepeticion, type Punto } from "./puntos";
+import { BASICAS, formaInicial, type GrupoForma } from "./basicas";
 import { cintura, medidasTalle, type Medidas } from "./medidas";
+import type { Molde } from "./patrones2d";
 
 export type Tecnica = "tela" | "crochet";
 export type Manga = "sin" | "corta" | "tres_cuartos" | "larga";
@@ -14,6 +16,10 @@ export interface Opciones {
   manga: Manga;
   largo: Largo;
   ajuste: Ajuste;
+  /** Prendas básicas: lo elegido en cada grupo de forma */
+  forma?: Record<string, string>;
+  /** Prendas básicas: centímetros de más o de menos sobre esa forma */
+  cm?: Record<string, number>;
 }
 
 export const OPCIONES_INICIALES: Opciones = { talle: 42, manga: "tres_cuartos", largo: "medio", ajuste: "normal" };
@@ -54,6 +60,10 @@ export interface Pieza {
   /** Alto a tejer (cm) */
   alto: number;
   cantidad: number;
+  /** Ancho del otro extremo (cm): la boca de la manga o la cintura de la falda */
+  fin?: number;
+  /** Molde ya dibujado (prendas básicas) */
+  molde?: Molde;
   nota?: string;
 }
 
@@ -79,6 +89,10 @@ export interface Prenda {
   zonas: Zona[];
   /** Orden de armado, tomado de las terminaciones de las revistas */
   armado: string[];
+  /** Prendas básicas: el armado cambia con la forma elegida */
+  armadoPara?: (o: Opciones) => string[];
+  /** Prenda básica que se transforma: cuello, mangas, largo, ancho… */
+  formas?: GrupoForma[];
   /** Combinación de tela y crochet con la que arranca la prenda */
   inicial?: Record<string, EleccionZona>;
   /** Ya no se ofrece para diseños nuevos; se conserva solo para abrir diseños guardados */
@@ -128,7 +142,17 @@ export function contexto(prenda: Prenda, o: Opciones): Contexto {
   };
 }
 
-const anchoPanel = (c: Contexto) => Math.round((c.m.busto + c.holgura) / 2);
+/** Medio contorno: alcanza para el busto y para la cadera, el que sea mayor. */
+const anchoPanel = (c: Contexto) => Math.round((Math.max(c.m.busto, c.m.cadera) + c.holgura) / 2);
+/** Medidas del cuerpo que comparten espalda, delantero y canesú (cm). */
+export function medidasTorso(c: Contexto) {
+  const panel = anchoPanel(c);
+  const hombros = Math.min(panel - 6, Math.round(35 + (c.m.busto - 88) * 0.22 + (c.holgura - 2) * 0.3));
+  return { panel, hombros, baja: (panel - hombros) / 2, sisa: c.m.sisa + 2, escote: Math.round((8 + (c.m.busto - 88) * 0.03) * 2) / 2 };
+}
+const anchoHombros = (c: Contexto) => medidasTorso(c).hombros;
+/** Alto de la copa de la manga (cm): la parte redondeada que entra en la sisa. */
+export const altoCopa = (m: Medidas) => Math.round(m.sisa * 0.6);
 const anchoCadera = (c: Contexto) => Math.round((c.m.cadera + c.holgura) / 2);
 const anchoCintura = (c: Contexto) => Math.round((cintura(c.m) + c.holgura) / 2);
 
@@ -161,10 +185,16 @@ const tela = (material: string, color: string): EleccionZona => ({ material, col
 const r = Math.round;
 /** Contorno de la sisa (cm): sirve para la tira de unión de las mangas. */
 const contornoSisa = (c: Contexto) => r(c.m.sisa * 2 + 4);
+const anchoBrazo = (c: Contexto) => r(c.m.busto * 0.34 + c.holgura / 2);
+/** Ancho de la manga donde termina: una manga corta casi no se afina, una larga llega al puño. */
+const bocaManga = (c: Contexto, extra: number) => r(anchoBrazo(c) + (c.m.puno + extra - anchoBrazo(c)) * (c.manga / c.m.manga));
 const bordeManga = (c: Contexto, nombre: string, alto: number, extra = 6): Pieza[] =>
-  c.manga > 0 ? [{ nombre, ancho: r(c.m.puno + extra), alto, cantidad: 2 }] : [];
-const mangaRecta = (c: Contexto, descuento: number, ancho = c.m.busto * 0.34 + c.holgura / 2): Pieza[] =>
-  c.manga - descuento > 2 ? [{ nombre: "Manga", ancho: r(ancho), alto: r(c.manga - descuento), cantidad: 2 }] : [];
+  c.manga > 0 ? [{ nombre, ancho: bocaManga(c, extra), alto, cantidad: 2 }] : [];
+/** Manga con copa: el largo de la tabla va de la axila al puño, así que se le suma la copa. */
+const mangaConCopa = (c: Contexto, descuento: number, extra: number): Pieza[] =>
+  c.manga - descuento > 2 ? [{ nombre: "Manga", ancho: anchoBrazo(c), fin: bocaManga(c, extra), alto: r(c.manga - descuento + altoCopa(c.m)), cantidad: 2 }] : [];
+/** Manga de kimono: un rectángulo ancho. */
+const anchoMangaKimono = (c: Contexto) => r(c.m.busto * 0.45 + c.holgura);
 /** Contorno del ruedo de una falda con vuelo (cm): se abre `pend` cm de radio por cada cm de largo. */
 const ruedoConVuelo = (cinturaCm: number, largoCm: number, pend: number) => r(cinturaCm + Math.PI * 2 * pend * largoCm);
 const SUAVE = ["calados", "bordes", "racimos"];
@@ -184,7 +214,7 @@ const NUEVAS: Prenda[] = [
         id: "delantero",
         nombre: "Delantero",
         sugeridas: CUERPO,
-        piezas: (c) => [{ nombre: "Delantero", ancho: anchoPanel(c) - 7, alto: c.largo - 5, cantidad: 1, nota: "en dos mitades, una a cada lado del entredós" }],
+        piezas: (c) => [{ nombre: "Medio delantero", ancho: (anchoPanel(c) - 7) / 2, alto: c.largo - 5, cantidad: 2, nota: "uno a cada lado del entredós; el segundo, en espejo" }],
       },
       { id: "espalda", nombre: "Espalda", sugeridas: CUERPO, piezas: (c) => [{ nombre: "Espalda", ancho: anchoPanel(c), alto: c.largo - 5, cantidad: 1 }] },
       {
@@ -193,20 +223,20 @@ const NUEVAS: Prenda[] = [
         sugeridas: SUAVE,
         piezas: (c) => [{ nombre: "Entredós", ancho: 7, alto: c.largo - 12, cantidad: 1, nota: "tira vertical al centro del delantero" }],
       },
-      { id: "mangas", nombre: "Mangas", sugeridas: DELICADO, piezas: (c) => mangaRecta(c, 3) },
+      { id: "mangas", nombre: "Mangas", sugeridas: DELICADO, piezas: (c) => mangaConCopa(c, 3, 10) },
       { id: "escote", nombre: "Escote", sugeridas: BORDES, piezas: (c) => [{ nombre: "Ribete de escote", ancho: r(40 + (c.m.busto - 88) * 0.1), alto: 2.5, cantidad: 1 }] },
       {
         id: "ruedo",
         nombre: "Ruedo",
         sugeridas: BORDES,
         piezas: (c) => [
-          { nombre: "Ruedo", ancho: Math.max(c.m.busto, c.m.cadera) + c.holgura + 6, alto: 4.5, cantidad: 1 },
+          { nombre: "Ruedo", ancho: anchoPanel(c) * 2, alto: 4.5, cantidad: 1 },
           ...bordeManga(c, "Borde de manga", 3, 10),
         ],
       },
     ],
     armado: [
-      "Cortar delantero (en dos mitades) y espalda en la tela; marcar el centro del delantero.",
+      "Cortar los dos medios delanteros y la espalda en la tela.",
       "Tejer el entredós del largo del delantero y coserlo entre las dos mitades, con un pespunte prolijo.",
       "Unir hombros y costados de la tela.",
       "Coser las mangas a la sisa, haciendo coincidir la marca del hombro.",
@@ -236,17 +266,17 @@ const NUEVAS: Prenda[] = [
         id: "delantero",
         nombre: "Delantero",
         sugeridas: CUERPO,
-        piezas: (c) => [{ nombre: "Delantero", ancho: anchoPanel(c) + 4, alto: c.largo, cantidad: 1, nota: "en dos mitades, con tapeta de 3 cm y botones" }],
+        piezas: (c) => [{ nombre: "Medio delantero", ancho: anchoPanel(c) / 2 + 4.5, alto: c.largo, cantidad: 2, nota: "incluye 1,5 cm de cruce y 3 cm para doblar la tapeta; el segundo, en espejo" }],
       },
-      { id: "espalda", nombre: "Espalda", sugeridas: CUERPO, piezas: (c) => [{ nombre: "Espalda", ancho: anchoPanel(c), alto: c.largo - 7, cantidad: 1 }] },
+      { id: "espalda", nombre: "Espalda", sugeridas: CUERPO, piezas: (c) => [{ nombre: "Espalda", ancho: anchoPanel(c), alto: c.largo - 9, cantidad: 1, nota: "va debajo del canesú" }] },
       {
         id: "cuello",
         nombre: "Cuello",
         sugeridas: ["texturas", "calados"],
         piezas: (c) => [{ nombre: "Cuello", ancho: r(38 + (c.m.busto - 88) * 0.1), alto: 7, cantidad: 1, nota: "pie de 3 cm y solapa de 4 cm" }],
       },
-      { id: "canesu", nombre: "Canesú de espalda", sugeridas: DELICADO, piezas: (c) => [{ nombre: "Canesú", ancho: anchoPanel(c) - 2, alto: 9, cantidad: 1 }] },
-      { id: "mangas", nombre: "Mangas", sugeridas: CUERPO, piezas: (c) => mangaRecta(c, c.manga > 30 ? 9 : 6) },
+      { id: "canesu", nombre: "Canesú de espalda", sugeridas: DELICADO, piezas: (c) => [{ nombre: "Canesú", ancho: anchoHombros(c), alto: 9, cantidad: 1 }] },
+      { id: "mangas", nombre: "Mangas", sugeridas: CUERPO, piezas: (c) => mangaConCopa(c, c.manga > 30 ? 9 : 6, 7) },
       { id: "punos", nombre: "Puños", sugeridas: ELASTICO, piezas: (c) => bordeManga(c, "Puño", c.manga > 30 ? 5.5 : 3, 4) },
       {
         id: "union",
@@ -288,13 +318,13 @@ const NUEVAS: Prenda[] = [
         nombre: "Cuerpo",
         sugeridas: FIRME,
         piezas: (c) => [
-          { nombre: "Espalda", ancho: anchoPanel(c), alto: c.largo - 15, cantidad: 1 },
-          { nombre: "Delantero", ancho: r(anchoPanel(c) / 2 + 2), alto: c.largo - 5, cantidad: 2, nota: "con tapeta, botones y bolsillos con tapa" },
+          { nombre: "Espalda", ancho: anchoPanel(c), alto: c.largo - 17, cantidad: 1, nota: "va debajo del canesú" },
+          { nombre: "Medio delantero", ancho: anchoPanel(c) / 2 + 2, alto: c.largo - 5, cantidad: 2, nota: "con tapeta, botones y bolsillos; el segundo, en espejo" },
         ],
       },
-      { id: "mangas", nombre: "Mangas", sugeridas: FIRME, piezas: (c) => mangaRecta(c, 5) },
+      { id: "mangas", nombre: "Mangas", sugeridas: FIRME, piezas: (c) => mangaConCopa(c, 5, 11) },
       { id: "cuello", nombre: "Cuello", sugeridas: FIRME, piezas: (c) => [{ nombre: "Cuello", ancho: r(42 + (c.m.busto - 88) * 0.1), alto: 10, cantidad: 1 }] },
-      { id: "canesu", nombre: "Canesú de espalda", sugeridas: DELICADO, piezas: (c) => [{ nombre: "Canesú", ancho: anchoPanel(c), alto: 12, cantidad: 1, nota: "en punta al centro" }] },
+      { id: "canesu", nombre: "Canesú de espalda", sugeridas: DELICADO, piezas: (c) => [{ nombre: "Canesú", ancho: anchoHombros(c), alto: 12, cantidad: 1 }] },
       {
         id: "aplicacion",
         nombre: "Aplicación en la espalda",
@@ -305,7 +335,7 @@ const NUEVAS: Prenda[] = [
         id: "punos_cintura",
         nombre: "Puños y cintura",
         sugeridas: ELASTICO,
-        piezas: (c) => [{ nombre: "Pretina", ancho: r(c.m.cadera + c.holgura + 4), alto: 5, cantidad: 1 }, ...bordeManga(c, "Puño", 5, 8)],
+        piezas: (c) => [{ nombre: "Pretina", ancho: anchoPanel(c) * 2 + 4, alto: 5, cantidad: 1 }, ...bordeManga(c, "Puño", 5, 8)],
       },
     ],
     armado: [
@@ -345,9 +375,10 @@ const NUEVAS: Prenda[] = [
         id: "falda",
         nombre: "Falda",
         sugeridas: CUERPO,
-        piezas: (c) => [{ nombre: "Falda", ancho: r(ruedoConVuelo(c.m.busto * 0.86, c.largo - 30, 0.26) / 2), alto: c.largo - 36, cantidad: 2 }],
+        // arriba lleva un cuarto más que la franja, para fruncir
+        piezas: (c) => [{ nombre: "Falda", ancho: r(ruedoConVuelo(c.m.busto * 0.86, c.largo - 30, 0.26) / 2), fin: r(((c.m.busto * 0.86 + c.holgura / 2) / 2) * 1.25), alto: c.largo - 36, cantidad: 2, nota: "delantera y trasera" }],
       },
-      { id: "mangas", nombre: "Mangas", sugeridas: DELICADO, piezas: (c) => mangaRecta(c, 0) },
+      { id: "mangas", nombre: "Mangas", sugeridas: DELICADO, piezas: (c) => mangaConCopa(c, 0, 6) },
       {
         id: "cintura",
         nombre: "Franja de cintura",
@@ -389,7 +420,7 @@ const NUEVAS: Prenda[] = [
     zonas: [
       { id: "espalda", nombre: "Espalda", sugeridas: CUERPO, piezas: (c) => [{ nombre: "Espalda", ancho: anchoPanel(c) + 4, alto: c.largo - 5, cantidad: 1 }] },
       { id: "delanteros", nombre: "Delanteros", sugeridas: CUERPO, piezas: (c) => [{ nombre: "Delantero", ancho: r(anchoPanel(c) / 2 - 4), alto: c.largo - 5, cantidad: 2 }] },
-      { id: "mangas", nombre: "Mangas anchas", sugeridas: DELICADO, piezas: (c) => mangaRecta(c, 4, c.m.busto * 0.45 + c.holgura) },
+      { id: "mangas", nombre: "Mangas anchas", sugeridas: DELICADO, piezas: (c) => (c.manga > 6 ? [{ nombre: "Manga", ancho: anchoMangaKimono(c), alto: c.manga - 4, cantidad: 2, nota: "recta; se dobla al medio" }] : []) },
       {
         id: "solapa",
         nombre: "Solapa",
@@ -403,8 +434,8 @@ const NUEVAS: Prenda[] = [
         nombre: "Ruedo",
         sugeridas: BORDES,
         piezas: (c) => [
-          { nombre: "Ruedo", ancho: r(c.m.cadera + c.holgura + 10), alto: 5, cantidad: 1 },
-          ...(c.manga > 0 ? [{ nombre: "Borde de manga", ancho: r(c.m.busto * 0.75), alto: 4, cantidad: 2 }] : []),
+          { nombre: "Ruedo", ancho: anchoPanel(c) + 4 + 2 * r(anchoPanel(c) / 2 - 4) + 9, alto: 5, cantidad: 1, nota: "toma la espalda, los delanteros y la solapa" },
+          ...(c.manga > 6 ? [{ nombre: "Borde de manga", ancho: anchoMangaKimono(c), alto: 4, cantidad: 2 }] : []),
         ],
       },
     ],
@@ -442,7 +473,7 @@ const NUEVAS: Prenda[] = [
         id: "paneles",
         nombre: "Paneles",
         sugeridas: CUERPO,
-        piezas: (c) => [{ nombre: "Panel", ancho: r(ruedoConVuelo(cintura(c.m), c.largo, 0.36) / 2), alto: c.largo - 10, cantidad: 2, nota: "delantero y trasero" }],
+        piezas: (c) => [{ nombre: "Panel", ancho: r(ruedoConVuelo(cintura(c.m), c.largo, 0.36) / 2), fin: r((cintura(c.m) + 3) / 2), alto: c.largo - 10, cantidad: 2, nota: "delantero y trasero" }],
       },
       {
         id: "franja",
@@ -476,7 +507,7 @@ const NUEVAS: Prenda[] = [
   },
 ];
 
-export const PRENDAS: Prenda[] = [...NUEVAS];
+export const PRENDAS: Prenda[] = [...BASICAS, ...NUEVAS];
 
 export const GRUPOS: { id: Grupo; nombre: string }[] = [
   { id: "cuerpo", nombre: "Parte de arriba" },
@@ -485,7 +516,7 @@ export const GRUPOS: { id: Grupo; nombre: string }[] = [
 ];
 
 export function opcionesPara(prenda: Prenda, base?: Partial<Opciones>): Opciones {
-  return { ...OPCIONES_INICIALES, ...prenda.defecto, ...base };
+  return { ...OPCIONES_INICIALES, ...prenda.defecto, ...(prenda.formas && { forma: formaInicial(prenda.formas), cm: {} }), ...base };
 }
 
 export const TELAS: Tela[] = [

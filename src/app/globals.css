@@ -242,3 +242,42 @@ h3 {
   border: 1px solid var(--color-borde);
   padding: 0.3rem 0.6rem;
 }
+
+/* Impresión del patrón (/crear): se arma aparte, en #hoja, y al imprimir se ve solo eso */
+#hoja {
+  display: none;
+}
+@page {
+  margin: 12mm;
+}
+@media print {
+  html:has(#hoja) {
+    font-size: 12px;
+  }
+  #hoja h2,
+  #hoja h2 + p {
+    break-after: avoid;
+  }
+  body:has(#hoja) > :not(#hoja) {
+    display: none !important;
+  }
+  body {
+    background: #fff;
+    font-size: 11pt;
+  }
+  #hoja {
+    display: block;
+    print-color-adjust: exact;
+    -webkit-print-color-adjust: exact;
+  }
+  .no-cortar {
+    break-inside: avoid;
+  }
+  .hoja-real {
+    break-after: page;
+    break-inside: avoid;
+  }
+  .hoja-real:last-child {
+    break-after: auto;
+  }
+}

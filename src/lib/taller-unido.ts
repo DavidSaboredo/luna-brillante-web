@@ -1,5 +1,6 @@
 // Une los datos de Crear prenda (prendas de tela y crochet, puntos, talles, armado) con el taller 3D
 // que vive en public/taller-indumentaria. El taller lee `window.LunaTaller` y devuelve una `ApiTaller`.
+import { formaTaller, type FormaTaller } from "./basicas";
 import { cintura, TALLES } from "./medidas";
 import { categorias, puntosParaPrenda, rutaIlustracion, tx } from "./puntos";
 import { opcionesPara, PRENDAS, texturaDePunto, type Diseno, type EleccionZona, type Manga, type Opciones, type Prenda } from "./taller";
@@ -53,6 +54,8 @@ export interface Receta {
   piezas: Record<string, { mat: string; color: string; vol?: number; len?: number }>;
   talle?: number;
   aplique?: { type: string; c: string[]; size: number };
+  /** Medidas de una prenda básica, que se dibuja a medida */
+  forma?: FormaTaller;
 }
 
 export interface ApiTaller {
@@ -66,7 +69,8 @@ export interface ApiTaller {
   datos(): DatosTaller;
   elegir(key: string): void;
   instantanea(): unknown;
-  foto(): string;
+  /** Foto de la prenda en vertical (15 × 19); `ancho` en píxeles, 150 si no se indica */
+  foto(ancho?: number): string;
   cargar(d: unknown): boolean;
 }
 
@@ -74,6 +78,10 @@ export interface ApiTaller {
 export interface DisenoGuardado extends Diseno {
   taller?: unknown;
   foto?: string;
+  /** Del recorrido paso a paso */
+  hilo?: string;
+  muestra?: { pts: number; vue: number };
+  porPunto?: Record<string, { pts: number; vue: number }>;
 }
 
 interface Modelo {
@@ -87,7 +95,12 @@ interface Modelo {
 
 const MANGA: Record<Manga, number> = { sin: 0, corta: 40, tres_cuartos: 75, larga: 100 };
 
+const ARRIBA = { cuerpo: ["del", "esp"], mangas: ["mi", "md"], cuello: ["cue"] };
 const MODELOS: Record<string, Modelo> = {
+  basica_remera: { modelo: () => "base_remera", detalles: [], zonas: { ...ARRIBA, ruedo: ["rue", "pui", "pud"] } },
+  basica_vestido: { modelo: () => "base_vestido", detalles: [], zonas: { ...ARRIBA, falda: ["fad", "fat"], ruedo: ["rue", "pui", "pud"] } },
+  basica_pantalon: { modelo: () => "base_pantalon", detalles: [], zonas: { piernas: ["dil", "ddr", "til", "tdr"], pretina: ["pre"], ruedo: ["rud", "rui"] } },
+  basica_pollera: { modelo: () => "base_pollera", detalles: [], zonas: { falda: ["fad", "fat"], pretina: ["pre"], ruedo: ["rue"] } },
   blusa_entredos: {
     modelo: (o) => (o.manga === "larga" || o.manga === "tres_cuartos" ? "janexx_old_female_sweater" : "joepal_crude_t_shirt_female"),
     detalles: ["en"],
@@ -140,7 +153,8 @@ export function recetaDe(p: Prenda, o: Opciones, zonas: Record<string, EleccionZ
   for (const z of ["zcu", "zma"]) if (piezas[z] && vol) piezas[z].vol = vol;
   const ap = zonas.aplicacion;
   return {
-    gid: `mh_${m.modelo(o)}`,
+    gid: p.formas ? m.modelo(o) : `mh_${m.modelo(o)}`,
+    forma: formaTaller(p, o),
     dis: p.id,
     ins: m.detalles,
     piezas,
@@ -152,7 +166,7 @@ export function recetaDe(p: Prenda, o: Opciones, zonas: Record<string, EleccionZ
 export const recetaInicial = (p: Prenda, talle?: number) => recetaDe(p, opcionesPara(p, talle ? { talle } : undefined), p.inicial ?? {});
 
 /** Lo que el taller 3D necesita de la app. Va en `window.LunaTaller` antes de cargarlo. */
-export function crearPuente(idioma: Idioma, acciones: { listo: (api: ApiTaller) => void; cambio: () => void; irPunto: (id: string) => void; vista: (v: "taller" | "molde") => void }) {
+export function crearPuente(idioma: Idioma, acciones: { listo: (api: ApiTaller) => void; cambio: () => void; irPunto: (id: string) => void; vista: (v: "taller" | "molde") => void; tocar?: (key: string) => void }) {
   const cats = categorias.filter((c) => puntosParaPrenda.some((p) => p.category === c.id));
   return {
     idioma,
@@ -171,7 +185,7 @@ export function crearPuente(idioma: Idioma, acciones: { listo: (api: ApiTaller) 
     }),
     cats: cats.map((c) => ({ id: c.id, n: tx(c.name, idioma) })),
     talles: TALLES.map((t) => ({ t: String(t.talle), c: t.busto, w: cintura(t), h: t.cadera })),
-    disenos: PRENDAS.filter((p) => MODELOS[p.id]).map((p) => {
+    disenos: PRENDAS.filter((p) => MODELOS[p.id] && !p.formas).map((p) => {
       // sin talle: al elegir un diseño se respeta el talle que ya está puesto
       const receta = { ...recetaInicial(p), talle: undefined };
       return { id: p.id, n: nom(p.nombre, idioma), d: nom(p.descripcion, idioma), foto: receta.gid.slice(3), receta };
@@ -179,6 +193,12 @@ export function crearPuente(idioma: Idioma, acciones: { listo: (api: ApiTaller) 
     textura: lienzoTextura,
     ...acciones,
   };
+}
+
+/** Zona de la prenda a la que corresponde una parte tocada en el 3D («mh_modelo.zcu»). */
+export function zonaTocada(prendaId: string, key: string): string | null {
+  const z = key.split(".")[1];
+  return Object.entries(MODELOS[prendaId]?.zonas ?? {}).find(([, destinos]) => destinos.includes(z))?.[0] ?? null;
 }
 
 /** Guía escrita que mejor le corresponde a cada prenda del taller. */
@@ -200,7 +220,7 @@ const listar = (l: string[]) => (l.length < 2 ? l.join("") : `${l.slice(0, -1).j
 /** Orden de armado (en español, como el resto de las guías): el de la prenda original, o uno según las piezas que tenga. */
 export function armadoDe(p: PrendaTaller): string[] {
   const original = PRENDAS.find((x) => x.id === p.dis);
-  if (original) return original.armado;
+  if (original?.armado.length) return original.armado;
   const tiene = (z: string) => p.piezas.some((x) => x.key.endsWith(`.z${z}`));
   const nombres = (mat: string) => listar(p.piezas.filter((x) => x.mat === mat).map((x) => minuscula(x.nombre)));
   const telas = nombres("tela"),

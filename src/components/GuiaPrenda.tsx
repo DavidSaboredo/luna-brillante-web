@@ -11,7 +11,7 @@ import { useIdioma } from "./Idioma";
 import ReproductorVideo, { IconoPlay } from "./VideoYoutube";
 
 /** Video paso a paso de la prenda, con botones para cambiar si hay más de uno. */
-function VideosDePrenda({ videos }: { videos: Video[] }) {
+export function VideosDePrenda({ videos }: { videos: Video[] }) {
   const { idioma } = useIdioma();
   const tv = textosVideos[idioma];
   const [id, setId] = useState(videos[0].id);

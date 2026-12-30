@@ -1,472 +1,370 @@
 "use client";
 
-import Link from "next/link";
-import { CornersOut, Dress, FloppyDisk, Needle, Ruler, Scissors } from "@phosphor-icons/react/dist/ssr";
-import type { Icon } from "@phosphor-icons/react";
+import { ArrowLeft, ArrowRight, ArrowsClockwise, Check, Printer, X } from "@phosphor-icons/react/dist/ssr";
 import { useRouter } from "next/navigation";
-import { useEffect, useRef, useState } from "react";
-import GuiaPrenda from "@/components/GuiaPrenda";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { createPortal, flushSync } from "react-dom";
+import Hojas from "@/components/crear/Hojas";
+import PasoDiseno from "@/components/crear/PasoDiseno";
+import PasoPrenda from "@/components/crear/PasoPrenda";
+import PasoTalle from "@/components/crear/PasoTalle";
+import Patron from "@/components/crear/Patron";
 import { useIdioma } from "@/components/Idioma";
+import { escribirDisenos, leerDisenos } from "@/lib/disenos-guardados";
 import { TALLES } from "@/lib/medidas";
-import { buscarPunto, calcularCadenaBase, tx } from "@/lib/puntos";
-import { opcionesPara, PRENDAS } from "@/lib/taller";
-import { armadoDe, crearPuente, guiaDe, recetaDe, recetaInicial, type ApiTaller, type DatosTaller, type DisenoGuardado, type PrendaTaller } from "@/lib/taller-unido";
-import { fmt, nom, textosCrear, type ClaveCrear } from "@/lib/textos-crear";
+import { conPunto, nuevaPrenda, partesDe, prendaDe, revisar, type MiPrenda, type PiezaPatron } from "@/lib/mi-prenda";
+import { buscarPunto } from "@/lib/puntos";
+import { crearPuente, recetaDe, zonaTocada, type ApiTaller, type DisenoGuardado } from "@/lib/taller-unido";
+import { fmt, nom } from "@/lib/textos-crear";
+import { textosMiPrenda } from "@/lib/textos-mi-prenda";
 
-declare global {
-  interface Window {
-    /** Puente con el taller 3D (public/taller-indumentaria), que lo lee desde su marco. */
-    LunaTaller?: ReturnType<typeof crearPuente>;
-  }
-}
+const CLAVE = "prenda-en-curso";
+type Paso = 1 | 2 | 3 | 4;
+const DE_FRENTE = 0.35;
+const DE_ATRAS = Math.PI;
 
-type Pestana = "disenar" | "molde" | "medidas" | "armado" | "guardar";
-const PESTANAS: { id: Pestana; nombre: ClaveCrear; Icono: Icon }[] = [
-  { id: "disenar", nombre: "crear.pestDisenar", Icono: Dress },
-  { id: "molde", nombre: "crear.pestMolde", Icono: Scissors },
-  { id: "medidas", nombre: "crear.pestPiezas", Icono: Ruler },
-  { id: "armado", nombre: "crear.pestArmado", Icono: Needle },
-  { id: "guardar", nombre: "crear.misDisenos", Icono: FloppyDisk },
-];
-/** Nombres de pestaña de los enlaces anteriores (/crear?pestana=…). */
-const PESTANA_ANTERIOR: Record<string, Pestana> = { zona: "disenar", piezas: "medidas", guia: "armado" };
-const CAMARAS: Record<string, number> = { frente: 0, tres_cuartos: 0.35, lado: 1.5708, espalda: 3.1416 };
+const pasoDeUrl = (): Paso => {
+  const n = Number(new URLSearchParams(window.location.search).get("paso"));
+  return n >= 2 && n <= 4 ? (n as Paso) : 1;
+};
 
-const CLAVE_DISENOS = "disenos";
-function leerDisenos(): DisenoGuardado[] {
-  try {
-    const l = JSON.parse(localStorage.getItem(CLAVE_DISENOS) ?? "[]");
-    return Array.isArray(l) ? l : [];
-  } catch {
-    return [];
-  }
-}
-
-/** Campo numérico que avisa recién cuando el valor es válido, para poder borrar y volver a escribir. */
-function Numero({ titulo, valor, min, max, onCambiar }: { titulo: string; valor: number; min: number; max: number; onCambiar: (n: number) => void }) {
-  const [texto, setTexto] = useState(String(valor));
-  useEffect(() => setTexto(String(valor)), [valor]);
-  return (
-    <label className="space-y-1 text-sm">
-      <span className="text-tinta-suave">{titulo}</span>
-      <input
-        type="number"
-        inputMode="numeric"
-        min={min}
-        max={max}
-        value={texto}
-        onChange={(e) => {
-          setTexto(e.target.value);
-          const n = Math.round(Number(e.target.value));
-          if (n >= min && n <= max) onCambiar(n);
-        }}
-        onBlur={() => setTexto(String(valor))}
-        className="w-full rounded-xl border border-borde bg-papel px-3 py-2 outline-none focus:border-vino"
-      />
-    </label>
-  );
-}
-
-export default function PaginaCrear() {
+/** Hacer una prenda de punta a punta: prenda → talle → diseño en 3D → patrón completo. */
+export default function PaginaMiPrenda() {
   const { idioma } = useIdioma();
+  const t = textosMiPrenda[idioma];
   const router = useRouter();
-  const k = (c: ClaveCrear, v?: Record<string, string | number>) => (v ? fmt(textosCrear[idioma][c], v) : textosCrear[idioma][c]);
-  const caja = useRef<HTMLDivElement>(null);
-  const api = useRef<ApiTaller | null>(null);
-  const [margen, setMargen] = useState({ top: 72, bottom: 0 });
-  const [pantallaCompleta, setPantallaCompleta] = useState(false);
-  const [puente, setPuente] = useState<string | null>(null);
-  const [listo, setListo] = useState(false);
-  const [pestana, setPestana] = useState<Pestana>("disenar");
-  const [datos, setDatos] = useState<DatosTaller | null>(null);
-  const [guiaActiva, setGuiaActiva] = useState("");
-  const [nombre, setNombre] = useState("");
-  const [notas, setNotas] = useState("");
+  const [cargado, setCargado] = useState(false);
+  const [paso, setPaso] = useState<Paso>(1);
+  const [d, setD] = useState<MiPrenda | null>(null);
+  const [punto, setPunto] = useState<string | null>(null);
   const [guardados, setGuardados] = useState<DisenoGuardado[]>([]);
   const [aviso, setAviso] = useState("");
-  const enPanel = pestana === "medidas" || pestana === "armado" || pestana === "guardar";
-  const panelAbierto = useRef(enPanel);
+  const [margen, setMargen] = useState({ top: 72, bottom: 0 });
+  // 3D
+  const api = useRef<ApiTaller | null>(null);
+  const [puente, setPuente] = useState<string | null>(null);
+  const [listo, setListo] = useState(false);
+  const [sin3d, setSin3d] = useState(false);
+  const [parteId, setParteId] = useState("forma");
+  const [atras, setAtras] = useState(false);
+  const [imprimir, setImprimir] = useState<PiezaPatron | "patron" | null>(null);
+  const contenido = useRef<HTMLDivElement>(null);
+  const avanzados = useRef(0);
+  const actual = useRef(d);
+
+  const prenda = d ? prendaDe(d.prenda) : undefined;
+  const partes = useMemo(() => (d && prenda ? partesDe(prenda, d.opciones) : []), [d, prenda]);
+  const parte = partes.find((p) => p.id === parteId) ?? null;
+  const tocar = useRef<(key: string) => void>(() => {});
 
   useEffect(() => {
+    actual.current = d;
+  }, [d]);
+  useEffect(() => {
+    tocar.current = (key) => {
+      const z = d && zonaTocada(d.prenda, key);
+      const p = z && partes.find((x) => x.zonas.includes(z));
+      if (p) setParteId(p.id);
+    };
+  });
+
+  // Al entrar: enlaces directos, la prenda que quedó empezada y los diseños guardados
+  useEffect(() => {
+    const q = new URLSearchParams(window.location.search);
+    // los enlaces del taller anterior siguen funcionando en el diseño libre
+    if (q.has("pestana") || q.has("vista")) {
+      router.replace(`/crear/libre?${q}`);
+      return;
+    }
+    let previa: MiPrenda | null = null;
+    try {
+      previa = revisar(JSON.parse(localStorage.getItem(CLAVE) ?? "null"));
+    } catch {}
     setGuardados(leerDisenos());
-    setPantallaCompleta(document.fullscreenEnabled === true);
+    const pedida = prendaDe(q.get("prenda") ?? "");
+    const talle = Number(q.get("talle"));
+    if (pedida) {
+      const nueva = nuevaPrenda(pedida, previa ?? undefined);
+      if (TALLES.some((x) => x.talle === talle)) nueva.opciones.talle = talle;
+      previa = nueva;
+      setPaso(2);
+      window.history.replaceState(null, "", "/crear?paso=2");
+    } else {
+      setPaso(previa ? pasoDeUrl() : 1);
+      const p = q.get("punto");
+      if (p && buscarPunto(p)) setPunto(p);
+    }
+    setD(previa);
+    setCargado(true);
+    const volver = () => {
+      avanzados.current = Math.max(0, avanzados.current - 1);
+      setPaso(actual.current ? pasoDeUrl() : 1);
+    };
+    window.addEventListener("popstate", volver);
+    return () => window.removeEventListener("popstate", volver);
+  }, [router]);
+
+  // Lo que se va eligiendo queda guardado solo
+  useEffect(() => {
+    if (!cargado || !d) return;
+    try {
+      localStorage.setItem(CLAVE, JSON.stringify(d));
+    } catch {}
+  }, [d, cargado]);
+
+  useEffect(() => {
     const arriba = document.querySelector<HTMLElement>("body > header");
     const abajo = document.querySelector<HTMLElement>("body > nav");
-    const medir = () => setMargen({ top: arriba?.offsetHeight ?? 0, bottom: abajo?.offsetHeight ?? 0 });
+    // después del primer paso la barra de la app deja su lugar a «Atrás» y «Seguir»
+    const medir = () => setMargen({ top: arriba?.offsetHeight ?? 0, bottom: paso === 1 ? (abajo?.offsetHeight ?? 0) : 0 });
     medir();
     const ro = new ResizeObserver(medir);
     if (arriba) ro.observe(arriba);
     if (abajo) ro.observe(abajo);
-    window.addEventListener("resize", medir);
-    return () => {
-      ro.disconnect();
-      window.removeEventListener("resize", medir);
-    };
-  }, []);
+    return () => ro.disconnect();
+  }, [paso]);
 
-  // El puente tiene que existir antes que el marco: el taller lo lee apenas arranca. Al cambiar de idioma se vuelve a cargar.
   useEffect(() => {
-    const t = setTimeout(() => {
+    contenido.current?.scrollTo(0, 0);
+    setAviso("");
+  }, [paso]);
+  useEffect(() => {
+    if (paso === 3) contenido.current?.scrollTo(0, 0);
+  }, [parteId, paso]);
+
+  // El puente tiene que existir antes que el marco. Se empieza a cargar en el paso 2, para que en el 3 ya esté.
+  const con3d = cargado && paso > 1;
+  useEffect(() => {
+    if (!con3d) return;
+    const cargar = setTimeout(() => {
       window.LunaTaller = crearPuente(idioma, {
         listo: (a) => {
           api.current = a;
           setListo(true);
-          aplicarEnlace(a);
         },
-        cambio: () => {
-          if (panelAbierto.current && api.current) setDatos(api.current.datos());
-        },
-        irPunto: (id) => router.push(`/puntos/${id}`),
-        // "Ver molde", dentro del taller, también cambia la pestaña de la página
-        vista: (v) => setPestana(v === "molde" ? "molde" : "disenar"),
+        cambio: () => {},
+        irPunto: () => {},
+        vista: () => {},
+        tocar: (key) => tocar.current(key),
       });
       setPuente(idioma);
     }, 0);
+    const tarde = setTimeout(() => !api.current && setSin3d(true), 20000);
     return () => {
-      clearTimeout(t);
+      clearTimeout(cargar);
+      clearTimeout(tarde);
       api.current = null;
       setListo(false);
+      setSin3d(false);
       setPuente(null);
       delete window.LunaTaller;
     };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [idioma]);
+  }, [idioma, con3d]);
 
-  // Pasa la pestaña elegida al taller y, en los paneles, lee las piezas del diseño actual
+  // Viste al maniquí con lo elegido
+  const prendaId = d?.prenda;
+  const opciones = d?.opciones;
+  const zonas = d?.zonas;
   useEffect(() => {
-    panelAbierto.current = enPanel;
-    const a = api.current;
-    if (!listo || !a) return;
-    if (!enPanel) a.vista(pestana === "molde" ? "molde" : "taller");
-    a.pausa(enPanel);
-    if (enPanel) setDatos(a.datos());
-  }, [pestana, enPanel, listo]);
+    if (!listo || !prenda || !opciones || !zonas) return;
+    const x = setTimeout(() => api.current?.receta(recetaDe(prenda, opciones, zonas), true), 60);
+    return () => clearTimeout(x);
+  }, [listo, prenda, prendaId, opciones, zonas]);
+  useEffect(() => {
+    if (listo) api.current?.pausa(paso !== 3);
+  }, [listo, paso]);
+  useEffect(() => {
+    if (listo) api.current?.camara(atras ? DE_ATRAS : DE_FRENTE);
+  }, [listo, atras]);
+  const mirarAtras = parte?.atras ?? false;
+  useEffect(() => setAtras(mirarAtras), [mirarAtras, parteId]);
 
-  /** Enlaces directos: /crear?prenda=kimono&talle=44&vista=espalda&pestana=medidas · /crear?punto=shell_stitch */
-  function aplicarEnlace(a: ApiTaller) {
-    const q = new URLSearchParams(window.location.search);
-    if (![...q.keys()].length) return;
-    const talle = Number(q.get("talle"));
-    const prenda = PRENDAS.find((p) => p.id === q.get("prenda"));
-    if (prenda) a.receta(recetaInicial(prenda, TALLES.some((t) => t.talle === talle) ? talle : undefined));
-    const punto = q.get("punto");
-    if (punto && buscarPunto(punto)) a.punto(punto);
-    const vista = CAMARAS[q.get("vista") ?? ""];
-    if (vista !== undefined) a.camara(vista);
-    const t = q.get("pestana") ?? "";
-    const destino = PESTANA_ANTERIOR[t] ?? PESTANAS.find((x) => x.id === t)?.id;
-    if (destino) setPestana(destino);
-    // sin los parámetros, recargar la página no pisa lo que se haya cambiado después
-    window.history.replaceState(null, "", "/crear");
-  }
+  const ir = useCallback(
+    (n: Paso) => {
+      if (n === paso) return;
+      if (paso === 3 && n === 4 && api.current) {
+        const foto = api.current.foto(330);
+        if (foto) setD((x) => x && { ...x, foto });
+      }
+      if (n > paso) {
+        // solo se puede volver con el historial si no se saltearon pasos
+        avanzados.current = n === paso + 1 ? avanzados.current + 1 : 0;
+        window.history.pushState(null, "", `/crear?paso=${n}`);
+        setPaso(n);
+      } else if (n === paso - 1 && avanzados.current > 0) {
+        window.history.back();
+      } else {
+        avanzados.current = 0;
+        window.history.replaceState(null, "", n === 1 ? "/crear" : `/crear?paso=${n}`);
+        setPaso(n);
+      }
+    },
+    [paso],
+  );
 
-  const persistir = (lista: DisenoGuardado[]) => {
-    try {
-      localStorage.setItem(CLAVE_DISENOS, JSON.stringify(lista));
-      setGuardados(lista);
-      return true;
-    } catch {
-      setAviso(k("crear.sinLugar"));
-      return false;
-    }
+  const elegir = (id: string) => {
+    const p = prendaDe(id)!;
+    let nueva = nuevaPrenda(p, d ?? undefined);
+    if (punto) nueva = conPunto(nueva, punto);
+    setPunto(null);
+    setD(nueva);
+    setParteId("forma");
+    ir(2);
   };
 
-  // Primero lo que se va a tejer o coser; al final, lo que solo acompaña con la tela original del modelo
-  const orden = (p: PrendaTaller) => (p.dis ? 0 : p.piezas.some((x) => x.mat) ? 1 : 2);
-  const prendas = (datos?.prendas ?? [])
-    .map((p) => {
-      const d = PRENDAS.find((x) => x.id === p.dis);
-      return d ? { ...p, n: nom(d.nombre, idioma) } : p;
-    })
-    .sort((a, b) => orden(a) - orden(b));
-  const principal = prendas[0];
+  const abrir = (g: DisenoGuardado) => {
+    // los que se hicieron en el diseño libre guardan el maniquí entero: se abren allá
+    if (g.taller) return router.push(`/crear/libre?abrir=${g.id}`);
+    const x = revisar({ ...g, guardado: g.id });
+    if (!x) return;
+    setD(x);
+    setParteId("forma");
+    avanzados.current = 0;
+    window.history.pushState(null, "", "/crear?paso=4");
+    setPaso(4);
+  };
 
   const guardar = () => {
-    const a = api.current;
-    if (!a || !principal) return;
-    const d: DisenoGuardado = {
-      id: crypto.randomUUID(),
-      nombre: nombre.trim() || principal.n,
-      prenda: principal.dis,
-      zonas: {},
-      notas,
+    if (!d || !prenda) return;
+    const id = d.guardado ?? crypto.randomUUID();
+    const nombre = d.nombre.trim() || nom(prenda.nombre, idioma);
+    const g: DisenoGuardado = {
+      id,
+      nombre,
+      prenda: d.prenda,
+      zonas: d.zonas,
+      opciones: d.opciones,
+      notas: "",
       creado: new Date().toISOString(),
-      taller: a.instantanea(),
-      foto: a.foto(),
+      foto: d.foto,
+      hilo: d.hilo,
+      muestra: d.muestra,
+      porPunto: d.porPunto,
     };
-    if (persistir([d, ...guardados])) setAviso(k("crear.guardado"));
+    const lista = [g, ...leerDisenos().filter((x) => x.id !== id)];
+    if (!escribirDisenos(lista)) return setAviso(t.sinLugar);
+    setGuardados(lista);
+    setD({ ...d, nombre, guardado: id });
+    setAviso(t.guardado);
   };
 
-  const abrir = (d: DisenoGuardado) => {
-    const a = api.current;
-    if (!a) return;
-    if (d.taller) {
-      if (!a.cargar(d.taller)) return setAviso(k("crear.noSeAbre"));
-    } else {
-      const p = PRENDAS.find((x) => x.id === d.prenda);
-      if (!p) return setAviso(k("crear.noSeAbre"));
-      // Las zonas que falten toman el material inicial de la prenda; la aplicación es opcional
-      const inicial = { ...p.inicial };
-      delete inicial.aplicacion;
-      a.receta(recetaDe(p, opcionesPara(p, d.opciones), { ...inicial, ...d.zonas }), true);
-    }
-    setNombre(d.nombre);
-    setNotas(d.notas ?? "");
-    setAviso("");
-    setPestana("disenar");
+  const eliminar = (g: DisenoGuardado) => {
+    if (!window.confirm(fmt(t.confirma, { n: g.nombre }))) return;
+    const lista = leerDisenos().filter((x) => x.id !== g.id);
+    if (escribirDisenos(lista)) setGuardados(lista);
+    if (d?.guardado === g.id) setD({ ...d, guardado: undefined });
   };
 
-  const borrar = (d: DisenoGuardado) => {
-    if (window.confirm(k("crear.confirmaEliminar", { n: d.nombre }))) persistir(guardados.filter((x) => x.id !== d.id));
+  const mandarAImprimir = (que: PiezaPatron | "patron") => {
+    flushSync(() => setImprimir(que));
+    // las fotos de los puntos tienen que estar cargadas antes de abrir la impresión
+    const fotos = [...document.querySelectorAll<HTMLImageElement>("#hoja img")].map((i) => i.decode().catch(() => {}));
+    Promise.race([Promise.all(fotos), new Promise((r) => setTimeout(r, 4000))]).then(() => window.print());
   };
+  useEffect(() => {
+    const fin = () => setImprimir(null);
+    window.addEventListener("afterprint", fin);
+    return () => window.removeEventListener("afterprint", fin);
+  }, []);
 
-  const editar = (key: string) => {
-    setPestana("disenar");
-    api.current?.elegir(key);
-  };
+  if (!cargado) return null;
 
   return (
-    <div ref={caja} className="fixed inset-x-0 z-10 flex flex-col bg-crema" style={margen}>
-      <h1 className="sr-only">{k("crear.titulo")}</h1>
-      <div className="flex shrink-0 items-center gap-2 border-b border-borde bg-papel px-2 sm:justify-center sm:px-4">
-        <div role="tablist" aria-label={k("crear.titulo")} className="sin-barra flex min-w-0 flex-1 overflow-x-auto sm:gap-2">
-          {PESTANAS.map((t) => (
-            <button
-              key={t.id}
-              role="tab"
-              aria-selected={pestana === t.id}
-              onClick={() => {
-                setAviso("");
-                setPestana(t.id);
-              }}
-              className={`flex min-w-0 flex-1 flex-col items-center gap-1 border-b-2 px-1 py-2 text-center text-[0.75rem] leading-tight transition sm:flex-none sm:flex-row sm:gap-2 sm:whitespace-nowrap sm:px-3 sm:py-3 sm:text-base ${pestana === t.id ? "border-vino font-semibold text-vino" : "border-transparent text-tinta-suave hover:text-vino"}`}
-            >
-              <t.Icono aria-hidden weight={pestana === t.id ? "duotone" : "light"} className="h-6 w-6 shrink-0" /> {k(t.nombre)}
-            </button>
-          ))}
-        </div>
-        {pantallaCompleta && (
-          <button
-            onClick={() => (document.fullscreenElement ? document.exitFullscreen() : caja.current?.requestFullscreen())?.catch(() => {})}
-            className="chip shrink-0 !px-3 !py-1"
-            aria-label={k("crear.pantallaCompleta")}
-            title={k("crear.pantallaCompleta")}
-          >
-            <CornersOut aria-hidden weight="light" className="h-6 w-6" />
-          </button>
-        )}
-      </div>
-
-      <div className="relative min-h-0 flex-1">
-        {puente === idioma && (
-          <iframe
-            key={puente}
-            src="/taller-indumentaria/index.html"
-            title={k("crear.titulo")}
-            className={`absolute inset-0 h-full w-full border-0 bg-crema ${enPanel ? "invisible" : ""}`}
-          />
-        )}
-
-        {enPanel && (
-          <div role="tabpanel" className="absolute inset-0 overflow-y-auto">
-            <div className="mx-auto max-w-4xl space-y-5 px-4 py-5">
-              {pestana !== "guardar" && !principal && <p className="tarjeta p-5 text-tinta-suave">{k(listo ? "crear.sinPrendas" : "crear.cargando3d")}</p>}
-
-              {pestana === "medidas" && datos && principal && (
-                <>
-                  <section className="tarjeta grid gap-5 p-5 md:grid-cols-2">
-                    <div className="space-y-2">
-                      <h2 className="text-2xl">{k("crear.talle")}</h2>
-                      <div className="flex flex-wrap gap-1.5">
-                        {TALLES.map((t) => (
-                          <button
-                            key={t.talle}
-                            aria-pressed={datos.talle === String(t.talle)}
-                            onClick={() => api.current?.talle(t.talle)}
-                            className={`chip !px-3 !py-1.5 ${datos.talle === String(t.talle) ? "!border-vino !bg-rubor/40" : ""}`}
-                          >
-                            {t.talle}
-                          </button>
-                        ))}
-                      </div>
-                      <p className="text-sm text-tinta-suave">{k("crear.medidasUnidas", { b: datos.busto, c: datos.cintura, h: datos.cadera })}</p>
-                    </div>
-                    <div className="space-y-2">
-                      <h2 className="text-2xl">{k("crear.tuMuestra")}</h2>
-                      <p className="text-sm text-tinta-suave">{k("crear.muestraAyuda")}</p>
-                      <div className="grid grid-cols-2 gap-3">
-                        <Numero titulo={k("crear.puntos10")} valor={datos.pts} min={4} max={60} onCambiar={(n) => api.current?.muestra(n, datos.vue)} />
-                        <Numero titulo={k("crear.hileras10")} valor={datos.vue} min={4} max={80} onCambiar={(n) => api.current?.muestra(datos.pts, n)} />
-                      </div>
-                    </div>
-                  </section>
-                  {prendas.map((p) => (
-                    <PiezasDePrenda key={p.gid} prenda={p} k={k} idioma={idioma} onEditar={editar} />
-                  ))}
-                  <p className="text-sm text-tinta-suave">{k("crear.piezasPie")}</p>
-                </>
-              )}
-
-              {pestana === "armado" && principal && (
-                <Armado prendas={prendas} actual={prendas.find((p) => p.gid === guiaActiva) ?? principal} onElegir={setGuiaActiva} datos={datos!} k={k} avisoEs={idioma !== "es"} />
-              )}
-
-              {pestana === "guardar" && (
-                <>
-                  <section className="tarjeta space-y-3 p-5">
-                    <h2 className="text-2xl">{k("crear.guardar")}</h2>
-                    <input
-                      value={nombre}
-                      onChange={(e) => setNombre(e.target.value)}
-                      placeholder={k("crear.nombreDiseno")}
-                      aria-label={k("crear.nombreDiseno")}
-                      className="w-full rounded-xl border border-borde px-4 py-2.5 outline-none focus:border-vino"
-                    />
-                    <textarea
-                      value={notas}
-                      onChange={(e) => setNotas(e.target.value)}
-                      placeholder={k("crear.notas")}
-                      aria-label={k("crear.notas")}
-                      rows={2}
-                      className="w-full resize-none rounded-xl border border-borde px-4 py-2.5 outline-none focus:border-vino"
-                    />
-                    <button onClick={guardar} disabled={!principal} className="boton w-full disabled:opacity-40">
-                      {k("crear.guardar")}
+    <>
+      <div className={`fixed inset-x-0 flex flex-col bg-crema ${paso === 1 ? "z-10" : "z-30"}`} style={margen}>
+        {paso > 1 && (
+          <div className="flex shrink-0 items-center gap-1 border-b border-borde bg-papel pl-4 pr-1 lg:pl-8">
+            <ol aria-label={fmt(t.paso, { n: paso })} className="flex min-w-0 flex-1 gap-1.5 lg:mx-auto lg:max-w-3xl">
+              {t.pasos.map((nombre, i) => {
+                const n = (i + 1) as Paso;
+                return (
+                  <li key={nombre} className="min-w-0 flex-1">
+                    <button onClick={() => ir(n)} disabled={n > paso} aria-current={n === paso ? "step" : undefined} className="block min-h-11 w-full pb-1.5 pt-2 text-left">
+                      <span className={`block h-1 rounded-full ${n <= paso ? "bg-vino" : "bg-borde"}`} />
+                      <span className={`mt-1 block truncate text-[0.875rem] ${n === paso ? "font-semibold text-vino" : "text-tinta-suave"}`}>{nombre}</span>
                     </button>
-                    {!principal && <p className="text-sm text-tinta-suave">{k("crear.sinPrendas")}</p>}
-                    <p role="status" className="text-sm">
-                      {aviso}
-                    </p>
-                  </section>
-                  <section>
-                    <h2 className="mb-2 text-2xl">{k("crear.misDisenos")}</h2>
-                    {!guardados.length && <p className="text-tinta-suave">{k("crear.sinDisenos")}</p>}
-                    <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-4">
-                      {guardados.map((d) => {
-                        const p = PRENDAS.find((x) => x.id === d.prenda);
-                        return (
-                          <div key={d.id} className="tarjeta p-3">
-                            <button onClick={() => abrir(d)} className="block w-full text-left">
-                              <span className="flex aspect-[15/19] items-center justify-center overflow-hidden rounded-xl bg-crema text-4xl">
-                                {d.foto?.startsWith("data:image/") ? (
-                                  // eslint-disable-next-line @next/next/no-img-element
-                                  <img src={d.foto} alt="" className="h-full w-full object-cover" />
-                                ) : (
-                                  <Dress weight="thin" aria-hidden className="h-20 w-20 text-vino" />
-                                )}
-                              </span>
-                              <span className="mt-2 block truncate font-semibold">{d.nombre}</span>
-                              <span className="block truncate text-sm text-tinta-suave">{d.notas || (p ? nom(p.nombre, idioma) : "")}</span>
-                              <span className="block text-sm text-vino">{k("crear.abrir")}</span>
-                            </button>
-                            <button onClick={() => borrar(d)} className="mt-1 w-full py-1 text-sm text-tinta-suave hover:text-rosa-fuerte">
-                              {k("crear.eliminar")}
-                            </button>
-                          </div>
-                        );
-                      })}
-                    </div>
-                  </section>
+                  </li>
+                );
+              })}
+            </ol>
+            <button onClick={() => ir(1)} aria-label={t.salir} title={t.salir} className="flex h-11 w-11 shrink-0 items-center justify-center text-tinta-suave hover:text-vino">
+              <X aria-hidden className="h-6 w-6" />
+            </button>
+          </div>
+        )}
+
+        <div className="relative flex min-h-0 flex-1 flex-col lg:flex-row">
+          {/* El visor queda siempre montado, aunque no se vea, para no volver a cargar el maniquí */}
+          <div className={paso === 3 ? "relative h-[42%] shrink-0 overflow-hidden border-b border-borde bg-rubor lg:h-auto lg:w-[52%] lg:border-b-0 lg:border-r" : "invisible absolute left-0 top-0 h-[380px] w-[300px]"}>
+            {puente === idioma && <iframe key={puente} src="/taller-indumentaria/index.html?solo=1" title={t.t3} tabIndex={paso === 3 ? 0 : -1} className="absolute inset-0 h-full w-full border-0" />}
+            {paso === 3 && !listo && <p className="absolute inset-0 flex items-center justify-center bg-rubor px-8 text-center text-tinta-suave">{sin3d ? t.sin3d : t.cargando}</p>}
+            {paso === 3 && listo && (
+              <button onClick={() => setAtras((a) => !a)} className="chip absolute bottom-3 right-3 !bg-papel">
+                <ArrowsClockwise aria-hidden className="h-5 w-5 text-vino" /> {atras ? t.verFrente : t.verDetras}
+              </button>
+            )}
+          </div>
+
+          <div ref={contenido} className="min-h-0 flex-1 overflow-y-auto overscroll-contain">
+            {paso === 1 && (
+              <PasoPrenda enCurso={d} punto={punto} guardados={guardados} onElegir={elegir} onSeguir={() => ir(d?.foto ? 4 : 2)} onAbrir={abrir} onEliminar={eliminar} />
+            )}
+            {paso === 2 && d && <PasoTalle d={d} onCambiar={setD} />}
+            {paso === 3 && d && prenda && (
+              <>
+                <h1 className="sr-only">{t.t3}</h1>
+                <PasoDiseno d={d} prenda={prenda} partes={partes} parte={parte} onParte={setParteId} onCambiar={setD} />
+              </>
+            )}
+            {paso === 4 && d && prenda && (
+              <>
+                <Patron d={d} onMuestra={(id, m) => setD({ ...d, porPunto: { ...d.porPunto, [id]: m } })} onReal={mandarAImprimir} />
+                <div className="mx-auto max-w-4xl px-4 pb-8">
+                  <label className="block">
+                    <span className="mb-1 block font-semibold">{t.nombre}</span>
+                    <input
+                      value={d.nombre}
+                      onChange={(e) => setD({ ...d, nombre: e.target.value })}
+                      placeholder={nom(prenda.nombre, idioma)}
+                      maxLength={60}
+                      className="w-full rounded-xl border border-borde bg-papel px-4 py-3 outline-none focus:border-vino"
+                    />
+                  </label>
+                </div>
+              </>
+            )}
+          </div>
+        </div>
+
+        {paso > 1 && (
+          <div className="shrink-0 border-t border-borde bg-papel px-4 pb-[calc(0.6rem+env(safe-area-inset-bottom))] pt-2.5">
+            <p role="status" className={aviso && aviso !== t.guardado ? "pb-2 text-sm" : "sr-only"}>
+              {aviso}
+            </p>
+            <div className="mx-auto flex max-w-3xl items-center gap-2.5">
+              <button onClick={() => ir((paso - 1) as Paso)} aria-label={t.atras} className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full border border-borde text-vino hover:bg-rubor">
+                <ArrowLeft aria-hidden className="h-6 w-6" />
+              </button>
+              {paso < 4 ? (
+                <button onClick={() => ir((paso + 1) as Paso)} className="boton min-h-12 flex-1 justify-center">
+                  {paso === 2 ? t.irDiseno : t.guardarPatron} <ArrowRight aria-hidden className="h-5 w-5" />
+                </button>
+              ) : (
+                <>
+                  <button onClick={guardar} className="boton boton-linea min-h-12 flex-1 justify-center !px-3">
+                    {aviso === t.guardado && <Check aria-hidden className="h-5 w-5" />} {aviso === t.guardado ? t.guardado : t.guardar}
+                  </button>
+                  <button onClick={() => mandarAImprimir("patron")} className="boton min-h-12 flex-[1.4] justify-center whitespace-nowrap !px-3">
+                    <Printer aria-hidden className="h-5 w-5 shrink-0" /> {t.imprimir}
+                  </button>
                 </>
               )}
             </div>
           </div>
         )}
       </div>
-    </div>
-  );
-}
 
-type T = (c: ClaveCrear, v?: Record<string, string | number>) => string;
-
-/** Piezas de una prenda: cadena base e hileras si va en crochet, medidas de corte si va en tela. */
-function PiezasDePrenda({ prenda, k, idioma, onEditar }: { prenda: PrendaTaller; k: T; idioma: "es" | "en" | "pt"; onEditar: (key: string) => void }) {
-  const sinMaterial = prenda.piezas.length > 0 && prenda.piezas.every((p) => !p.mat);
-  return (
-    <section className="tarjeta p-5">
-      <h2 className="text-2xl">{prenda.n}</h2>
-      {sinMaterial && (
-        <p className="mt-1 text-sm">
-          {k("crear.sinMaterial")}{" "}
-          <button onClick={() => onEditar(prenda.piezas[0].key)} className="text-vino underline">
-            {k("crear.cambiar")}
-          </button>
-        </p>
-      )}
-      <ul className={sinMaterial ? "hidden" : "mt-3 grid gap-3 md:grid-cols-2"}>
-        {prenda.piezas.map((p) => {
-          const punto = p.punto ? buscarPunto(p.punto) : undefined;
-          const cal = punto ? calcularCadenaBase(punto, p.ancho, p.pts) : null;
-          const cambia = p.ini && p.fin && Math.abs(p.ini - p.fin) >= 2;
-          return (
-            <li key={p.key} className="rounded-xl bg-crema/60 px-3 py-2">
-              <div className="flex items-start justify-between gap-2">
-                <p className="font-medium">
-                  <span className="mr-2 inline-block h-3 w-3 rounded-full border border-borde" style={{ background: p.mat ? p.color : "transparent" }} />
-                  {p.cant > 1 ? `${p.cant} × ` : ""}
-                  {p.nombre}
-                </p>
-                <button onClick={() => onEditar(p.key)} className="shrink-0 text-sm text-vino underline">
-                  {k("crear.cambiar")}
-                </button>
-              </div>
-              <p className="text-sm text-tinta-suave">
-                {p.ancho} × {p.alto} cm
-                {cambia ? ` · ${k("crear.deA", { a: p.ini!, b: p.fin! })}` : ""}
-              </p>
-              {p.mat === "tela" && (
-                <p className="first-letter:uppercase">
-                  {k("crear.telaDe", { n: p.matn.toLowerCase() })}. {k("crear.cortar", { a: p.ancho + 2, b: p.alto + 2 })}
-                </p>
-              )}
-              {p.mat === "crochet" && (
-                <p>
-                  {punto ? (
-                    <Link href={`/puntos/${punto.id}`} className="text-vino underline">
-                      {tx(punto.name, idioma)}
-                    </Link>
-                  ) : (
-                    p.matn
-                  )}
-                  . {k("crear.cadenaBaseDos")} <strong>{cal ? cal.cadenas : Math.round((p.ancho * p.pts) / 10)}</strong>
-                  {cal ? ` (${k("crear.veces", { n: cal.repeticiones })})` : ""} ·{" "}
-                  <strong>{Math.max(1, Math.round((p.alto * p.vue) / 10))}</strong> {k("crear.hileras")}
-                </p>
-              )}
-              {!p.mat && <p className="text-sm">{k("crear.sinMaterial")}</p>}
-            </li>
-          );
-        })}
-      </ul>
-    </section>
-  );
-}
-
-function Armado({ prendas, actual, onElegir, datos, k, avisoEs }: { prendas: PrendaTaller[]; actual: PrendaTaller; onElegir: (gid: string) => void; datos: DatosTaller; k: T; avisoEs: boolean }) {
-  return (
-    <>
-      {prendas.length > 1 && (
-        <div className="flex flex-wrap gap-2">
-          {prendas.map((p) => (
-            <button key={p.gid} aria-pressed={p.gid === actual.gid} onClick={() => onElegir(p.gid)} className={`chip ${p.gid === actual.gid ? "!border-vino !bg-rubor" : ""}`}>
-              {p.n}
-            </button>
-          ))}
-        </div>
-      )}
-      {avisoEs && <p className="text-sm text-tinta-suave">{k("crear.avisoEs")}</p>}
-      <section className="tarjeta p-5">
-        <h2 className="mb-3 text-2xl">{k("crear.pestArmado")}</h2>
-        <ol className="space-y-2">
-          {armadoDe(actual).map((t, i) => (
-            <li key={t} className="flex gap-3">
-              <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-menta text-sm">{i + 1}</span>
-              <span>{t}</span>
-            </li>
-          ))}
-        </ol>
-      </section>
-      <GuiaPrenda prendaId={guiaDe(actual)} puntos={datos.pts} vueltas={datos.vue} />
+      {imprimir && d && createPortal(<div id="hoja">{imprimir === "patron" ? <Patron d={d} impreso /> : <Hojas d={d} x={imprimir} />}</div>, document.body)}
     </>
   );
 }
