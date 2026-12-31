@@ -4,7 +4,7 @@ import { formaTaller, type FormaTaller } from "./basicas";
 import { cintura, TALLES } from "./medidas";
 import { categorias, puntosParaPrenda, rutaIlustracion, tx } from "./puntos";
 import { opcionesPara, PRENDAS, texturaDePunto, type Diseno, type EleccionZona, type Manga, type Opciones, type Prenda } from "./taller";
-import { puntillaDe, tejidoDe, texturasTaller } from "./tejidos3d";
+import { esEncaje, puntillaDe, tejidoDe, texturasTaller } from "./tejidos3d";
 import { nom } from "./textos-crear";
 import type { Idioma } from "./textos";
 
@@ -147,7 +147,7 @@ export function recetaDe(p: Prenda, o: Opciones, zonas: Record<string, EleccionZ
   for (const [zona, destinos] of Object.entries(m.zonas)) {
     const e = zonas[zona];
     if (!e) continue;
-    for (const z of destinos) piezas[z] = { mat: TELA_TALLER[e.material] ?? `lb_${e.material}`, color: e.color };
+    for (const z of destinos) piezas[z] = { mat: TELA_TALLER[e.material] ?? (esEncaje(e.material) ? e.material : `lb_${e.material}`), color: e.color };
   }
   if (piezas.zma) piezas.zma.len = m.largoManga?.[o.manga] ?? MANGA[o.manga];
   if (piezas.zfa) piezas.zfa.len = o.largo === "corto" ? 80 : 100;

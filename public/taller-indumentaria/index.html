@@ -575,6 +575,8 @@ var MATS=[
  {id:'abanico',n:'Abanico',k:'crochet',def:'#7a5fb0',cols:4,rows:4,rough:.95},
  {id:'pelo',n:'Felpa de hilo',k:'crochet',def:'#17151a',cols:8,rows:8,rough:1}
 ];
+/* Encajes por metro: se pintan con su foto, como los puntos */
+if(LUNA)[['encaje_flores','Encaje de flores',1,'#f3ece1',18],['encaje_flores_forro','Encaje de flores con forro',0,'#d8a3a6',18],['encaje_carpeta','Encaje de carpetitas',1,'#f3ece1',22],['encaje_carpeta_forro','Encaje de carpetitas con forro',0,'#d8a3a6',22]].forEach(function(q){MATS.push({id:q[0],n:q[1],k:'tela',def:q[3],tile:q[4],see:q[2],rough:.92,enc:1,ft:{tejido:q[0],tex:'red'}})});
 /* Puntos de la biblioteca de Luna Brillante: se suman a los básicos, con su textura y su múltiplo. */
 var LBP={};
 if(LUNA)LUNA.puntos.forEach(function(q){LBP[q.id]=q;MATS.push({id:'lb_'+q.id,n:q.n,k:'crochet',lb:q,see:q.calado?1:0,cols:q.ancho*1.6,rows:q.alto*1.4,rough:.95})});
@@ -964,10 +966,12 @@ function baseArriba(f){
  var arr=borde1(0),aba=borde1(.014),K=function(y){return function(){return y}};
  /* se recorta la sisa: con mangas, ahí empieza la manga */
  function sisa(g){
-  var p=g.attributes.position.array,ix=Array.from(g.index.array),out=[],X=function(y){var t=Math.max(0,(1.40-y)/.105),u=Math.max(0,(1.36-y)/.065);return sin?.118+.018*sstep(1.38,1.43,y)+.052*u*u:.15+of*.6+.055*t*t},i;
-  function fuera(v){var y=p[v*3+1];return y>1.295&&Math.abs(p[v*3])>X(y)}
+  /* con mangas caladas la sisa va más adentro: si no, el hombro de la prenda se ve a través */
+  var pm=state.pieces['base_'+f.base+'.mi'],ve=!sin&&pm&&!pm.orig&&MAT(pm.mat).see;
+  var p=g.attributes.position.array,ix=Array.from(g.index.array),out=[],X=function(y,z){var t=Math.max(0,(1.40-y)/.105),u=Math.max(0,(1.36-y)/.065),a=.118+.018*sstep(1.38,1.43,y)+.052*u*u,b=.15+of*.6+.055*t*t;return sin?a:ve?a+(b-a)*sstep(.005,-.035,z):b},i;
+  function fuera(v){var y=p[v*3+1];return y>1.295&&Math.abs(p[v*3])>X(y,p[v*3+2])}
   for(i=0;i<ix.length;i+=3){var a=ix[i],b=ix[i+1],c=ix[i+2];if(fuera(a)&&fuera(b)&&fuera(c))continue;out.push(a,b,c)}
-  var usa={};out.forEach(function(v){usa[v]=1});Object.keys(usa).forEach(function(v){v=+v;if(fuera(v))p[v*3]=(p[v*3]<0?-1:1)*X(p[v*3+1])});
+  var usa={};out.forEach(function(v){usa[v]=1});Object.keys(usa).forEach(function(v){v=+v;if(fuera(v))p[v*3]=(p[v*3]<0?-1:1)*X(p[v*3+1],p[v*3+2])});
   g.setIndex(out);g.computeVertexNormals();return g}
  function tela(fr,v0,v1,nh){return function(){return sisa(surf({phi0:fr?-PI/2:PI/2,dphi:PI,nh:nh||80,nr:110,recta:1,v0:v0,v1:v1,pt:pt}))}}
  ps.push(lisa('del','Delantero','cuerpo',tela(true,K(yb),aba)),lisa('esp','Espalda','cuerpo',tela(false,K(yb),aba)));
@@ -1472,6 +1476,7 @@ function makeMat(p,key){
   /* en una franja entra un número justo de motivos: a lo ancho empalma y a lo alto no queda ninguno cortado */
   var an=pu?pu.ancho:t[0]/100,al=t[1]/100;map.repeat.set(Math.max(1,Math.round(ti.vuelta/an))/ti.vuelta,pu?1/ti.alto:Math.max(1,Math.round(ti.alto/al))/ti.alto);
   if(pu){map.wrapT=bump.wrapT=THREE.ClampToEdgeWrapping;if(ti.y0!==undefined)map.offset.y=ti.y0}
+  else if(m.enc)map.repeat.y=1/al;/* el dibujo del encaje es más alto que la franja: se corta, no se aplasta */
  }else if(pcm&&(pcm.zone||pcm.role==='manga'))map.repeat.y*=-1;/* en estas piezas el largo se mide hacia abajo: así el punto queda derecho */
  if(ti&&ti.inv){map.repeat.y*=-1}
  bump.repeat.copy(map.repeat);bump.offset.copy(map.offset);
@@ -2273,7 +2278,7 @@ function renderProps(){
  pintar($('#b-forma'),shapeUI(pc,p));pintar($('#b-detalles'),insUI(gid));
  h='<div class="gauge" id="gauge">'+gaugeHTML(pc,p)+'</div>';
  if(!p.orig)h+=(cro?'<label class="f"><span>Puntos por 10 cm <output id="oPts">'+p.pts+'</output></span><input type="range" id="pPts" min="8" max="32" value="'+p.pts+'"></label><label class="f"><span>Vueltas por 10 cm <output id="oVlt">'+p.vlt+'</output></span><input type="range" id="pVlt" min="6" max="32" value="'+p.vlt+'"></label>'
-   :'<label class="f"><span>Escala del estampado <output id="oTile">'+p.tile+' cm</output></span><input type="range" id="pTile" min="2" max="20" value="'+p.tile+'"></label>')
+   :'<label class="f"><span>Escala del estampado <output id="oTile">'+p.tile+' cm</output></span><input type="range" id="pTile" min="2" max="'+(m.enc?40:20)+'" value="'+p.tile+'"></label>')
   +'<label class="f"><span>Relieve <output id="oRel">'+p.relief+'</output></span><input type="range" id="pRel" min="0" max="4" step=".1" value="'+p.relief+'"></label>';
  if(pc.mh)h+='<div class="ins" style="margin-bottom:12px"><label><input type="checkbox" id="pOrig"'+(p.orig?' checked':'')+'><span>Usar la tela original del modelo</span></label></div>';
  if(moldKey(gid))h+='<button class="btn" id="pMold">Ver molde</button>';

@@ -525,6 +525,10 @@ export const TELAS: Tela[] = [
   { id: "gasa", nombre: "Gasa / muselina", descripcion: "Liviana y con caída." },
   { id: "tul", nombre: "Tul", descripcion: "Transparente, aporta volumen." },
   { id: "denim", nombre: "Denim", descripcion: "Firme, combina con crochet rústico." },
+  { id: "encaje_flores", nombre: "Encaje de flores", descripcion: "Calado: deja ver la piel. Lindo en mangas." },
+  { id: "encaje_flores_forro", nombre: "Encaje de flores con forro", descripcion: "Encaje crudo sobre un forro del color que elijas." },
+  { id: "encaje_carpeta", nombre: "Encaje de carpetitas", descripcion: "Calado, con círculos como las carpetitas de la abuela." },
+  { id: "encaje_carpeta_forro", nombre: "Encaje de carpetitas con forro", descripcion: "Encaje crudo sobre un forro del color que elijas." },
 ];
 
 export const COLORES = [

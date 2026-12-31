@@ -9,6 +9,7 @@ import { AJUSTES, COLORES, infoMaterial, LARGOS, MANGAS, TELAS, type Opciones, t
 import { nom } from "@/lib/textos-crear";
 import { textosMiPrenda } from "@/lib/textos-mi-prenda";
 import { lienzoTela } from "@/lib/telas3d";
+import { esEncaje, muestraTejido } from "@/lib/tejidos3d";
 import { useIdioma } from "../Idioma";
 
 const DE_A = 12;
@@ -20,6 +21,27 @@ function muestraTela(id: string, color: string) {
   let url = telas.get(clave);
   if (!url) telas.set(clave, (url = lienzoTela(id, color, "color").toDataURL()));
   return url;
+}
+
+function MuestraTela({ id, color }: { id: string; color: string }) {
+  const encaje = esEncaje(id);
+  const [url, setUrl] = useState("");
+  useEffect(() => {
+    if (!encaje) return;
+    let vigente = true;
+    muestraTejido(id, "red", color).then((u) => vigente && setUrl(u));
+    return () => {
+      vigente = false;
+    };
+  }, [id, color, encaje]);
+  const fondo = encaje ? url : muestraTela(id, color);
+  return (
+    <span
+      aria-hidden
+      className="h-14 w-14 shrink-0 rounded-lg border border-borde"
+      style={fondo ? { backgroundImage: `url(${fondo})`, backgroundSize: encaje ? "84px" : "190px" } : undefined}
+    />
+  );
 }
 
 function Opcion({ titulo, children }: { titulo: string; children: ReactNode }) {
@@ -252,7 +274,7 @@ export default function PasoDiseno({
                       aria-pressed={eleccion.material === x.id}
                       className={`flex w-full items-center gap-3 rounded-xl border bg-papel p-2 text-left ${eleccion.material === x.id ? "border-vino !bg-rubor" : "border-borde"}`}
                     >
-                      <span aria-hidden className="h-14 w-14 shrink-0 rounded-lg border border-borde" style={{ backgroundImage: `url(${muestraTela(x.id, eleccion.color)})`, backgroundSize: "190px" }} />
+                      <MuestraTela id={x.id} color={eleccion.color} />
                       <span>
                         <span className="block font-semibold">{nom(x.nombre, idioma)}</span>
                         <span className="block text-sm text-tinta-suave">{nom(x.descripcion, idioma)}</span>

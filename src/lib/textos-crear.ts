@@ -499,6 +499,13 @@ const nombres: Record<string, [string, string]> = {
   "Liviana y con caída.": ["Light with good drape.", "Leve e com bom caimento."],
   "Transparente, aporta volumen.": ["Sheer, adds volume.", "Transparente, dá volume."],
   "Firme, combina con crochet rústico.": ["Sturdy, pairs with rustic crochet.", "Firme, combina com crochê rústico."],
+  "Encaje de flores": ["Floral lace", "Renda de flores"],
+  "Encaje de flores con forro": ["Lined floral lace", "Renda de flores com forro"],
+  "Encaje de carpetitas": ["Doily lace", "Renda de toalhinhas"],
+  "Encaje de carpetitas con forro": ["Lined doily lace", "Renda de toalhinhas com forro"],
+  "Calado: deja ver la piel. Lindo en mangas.": ["Openwork: lets the skin show. Lovely on sleeves.", "Vazada: deixa ver a pele. Linda nas mangas."],
+  "Calado, con círculos como las carpetitas de la abuela.": ["Openwork, with circles like grandma's doilies.", "Vazada, com círculos como as toalhinhas da vovó."],
+  "Encaje crudo sobre un forro del color que elijas.": ["Ecru lace over a lining in the color you choose.", "Renda crua sobre um forro da cor que você escolher."],
   // colores
   Lavanda: ["Lavender", "Lavanda"],
   Rosa: ["Pink", "Rosa"],

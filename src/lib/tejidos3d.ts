@@ -61,6 +61,14 @@ function puntilla(tipo: string, alto: number) {
   return { tejido: `puntilla_${id}`, ancho: (ancho * alto) / largo };
 }
 
+/**
+ * Encajes comprados por metro. Con el nombre solo van calados, del color elegido;
+ * con «_forro» el color es el del forro y el encaje va en crudo por encima.
+ */
+const FORRO = "_forro";
+export const esEncaje = (id: string) => id.startsWith("encaje_");
+const archivo = (id: string) => id.replace(FORRO, "");
+
 interface Foto {
   /** Luz de cada punto del hilo (168 = tono normal) y si hay hilo o hueco */
   luz: Uint8ClampedArray;
@@ -71,7 +79,8 @@ const fotos = new Map<string, Foto | "falla">();
 const enCurso = new Map<string, Promise<void>>();
 
 /** Baja la baldosa de un punto. Nunca falla: sin conexión se usa el dibujo de antes. */
-export function cargarTejido(id: string): Promise<void> {
+export function cargarTejido(tejido: string): Promise<void> {
+  const id = archivo(tejido);
   if (fotos.has(id)) return Promise.resolve();
   let p = enCurso.get(id);
   if (!p) {
@@ -102,7 +111,7 @@ export function cargarTejido(id: string): Promise<void> {
   return p;
 }
 
-export const tejidoListo = (id: string) => fotos.has(id);
+export const tejidoListo = (id: string) => fotos.has(archivo(id));
 
 function lienzoFoto(f: Foto, color: string, modo: "color" | "bump"): HTMLCanvasElement {
   const lienzo = document.createElement("canvas");
@@ -126,9 +135,28 @@ function lienzoFoto(f: Foto, color: string, modo: "color" | "bump"): HTMLCanvasE
   return lienzo;
 }
 
+/** Encaje en crudo sobre un forro liso del color elegido. */
+function conForro(f: Foto, color: string): HTMLCanvasElement {
+  const lienzo = document.createElement("canvas");
+  lienzo.width = lienzo.height = f.lado;
+  const ctx = lienzo.getContext("2d")!;
+  const n = parseInt(color.slice(1), 16);
+  const claro = 0.3 * ((n >> 16) & 255) + 0.59 * ((n >> 8) & 255) + 0.11 * (n & 255) > 215;
+  ctx.fillStyle = color;
+  ctx.fillRect(0, 0, f.lado, f.lado);
+  // sobre un forro muy claro el encaje se perdería: ahí el forro va apenas más oscuro
+  if (claro) {
+    ctx.fillStyle = "rgba(120,85,70,.2)";
+    ctx.fillRect(0, 0, f.lado, f.lado);
+  }
+  ctx.drawImage(lienzoFoto(f, claro ? "#fbf7f0" : "#f3ece1", "color"), 0, 0);
+  return lienzo;
+}
+
 /** Color o relieve de un punto ya bajado (`tejido`), con el dibujo de antes si no se pudo bajar. */
 export function lienzoTejido(tejido: string, textura: string, color: string, modo: "color" | "bump") {
-  const f = fotos.get(tejido);
+  const f = fotos.get(archivo(tejido));
+  if (f && f !== "falla" && modo === "color" && tejido.endsWith(FORRO)) return conForro(f, color);
   return f && f !== "falla" ? lienzoFoto(f, color, modo) : lienzoTextura(textura, color, modo);
 }
 
@@ -142,7 +170,13 @@ export async function muestraTejido(id: string, textura: string, color: string):
   chica.width = chica.height = 160;
   const ctx = chica.getContext("2d")!;
   if (esTela(id)) ctx.drawImage(lienzoTela(id, color, "color"), 0, 0, 200, 200, 0, 0, 160, 160);
-  else {
+  else if (esEncaje(id)) {
+    await cargarTejido(id);
+    // el calado se muestra sobre un fondo, si no los hilos claros no se ven
+    ctx.fillStyle = "#b98a86";
+    ctx.fillRect(0, 0, 160, 160);
+    ctx.drawImage(lienzoTejido(id, textura, color, "color"), 0, 0, 160, 160);
+  } else {
     const t = tejidoDe(id, textura);
     await cargarTejido(t.tejido);
     // 4 cm de tejido

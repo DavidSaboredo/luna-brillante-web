@@ -210,6 +210,10 @@ Seda georgette|Silk georgette|Seda georgette
 Lino|Linen|Linho
 Jean|Denim|Jeans
 Tafetá de poliéster|Polyester taffeta|Tafetá de poliéster
+Encaje de flores|Floral lace|Renda de flores
+Encaje de flores con forro|Lined floral lace|Renda de flores com forro
+Encaje de carpetitas|Doily lace|Renda de toalhinhas
+Encaje de carpetitas con forro|Lined doily lace|Renda de toalhinhas com forro
 Cuero vegetal|Vegan leather|Couro vegetal
 Terciopelo|Velvet|Veludo
 Rayas finas|Thin stripes|Listras finas
