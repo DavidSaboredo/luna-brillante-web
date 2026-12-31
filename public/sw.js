@@ -2,9 +2,9 @@
 // - Archivos estáticos (_next/static, imágenes, diagramas): primero la copia guardada.
 // - Páginas: primero la red; si no hay señal, la última copia guardada.
 // - /api nunca se guarda.
-const VERSION = "v108";
+const VERSION = "v109";
 const CACHE = `luna-${VERSION}`;
-const RUTAS = ["/", "/puntos", "/puntadas", "/proyectos", "/herramientas", "/crear", "/crear/libre", "/taller-indumentaria/index.html", "/taller-indumentaria/adaptador.js", "/taller-indumentaria/idiomas.js", "/videos", "/guia", "/privacidad"];
+const RUTAS = ["/", "/puntos", "/puntadas", "/proyectos", "/herramientas", "/crear", "/crear/libre", "/taller-indumentaria/index.html", "/taller-indumentaria/adaptador.js", "/taller-indumentaria/pelo.js", "/taller-indumentaria/idiomas.js", "/videos", "/guia", "/privacidad"];
 
 async function traer(url) {
   for (let i = 0; i < 3; i++) {

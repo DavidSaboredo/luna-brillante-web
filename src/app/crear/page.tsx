@@ -20,7 +20,7 @@ import { textosMiPrenda } from "@/lib/textos-mi-prenda";
 
 const CLAVE = "prenda-en-curso";
 type Paso = 1 | 2 | 3 | 4;
-const DE_FRENTE = 0.35;
+const DE_FRENTE = 0.15;
 const DE_ATRAS = Math.PI;
 
 const pasoDeUrl = (): Paso => {
