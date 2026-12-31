@@ -32,6 +32,35 @@ export function tejidoDe(puntoId: string, textura: string) {
   return { tejido: id, ancho, alto, calado: calado === 1 };
 }
 
+/**
+ * Puntillas para ruedos, puños y escotes: tejidas con scripts/puntillas-3d.mjs, una onda por baldosa,
+ * [ancho, alto] en cm. Arriba van cosidas y abajo terminan.
+ */
+const PUNTILLAS: Record<string, [number, number]> = {
+  abanico: [2.6, 4],
+  abanico_fino: [1.1, 1.4],
+  picot: [1.6, 4],
+  picot_fino: [0.7, 1.4],
+  picos: [2.4, 4],
+  red: [2, 4],
+};
+
+/** La puntilla que le toca a un punto cuando va en un borde; los puntos tupidos no llevan: hacen una franja lisa. */
+export function puntillaDe(puntoId: string, categoria: string): string | null {
+  if (/triangle|peaked/.test(puntoId)) return "picos";
+  if (/picot/.test(puntoId)) return "picot";
+  if (/fan|shell|scallop|artistic/.test(puntoId)) return "abanico";
+  return categoria === "calados" ? "red" : null;
+}
+
+/** Medidas de la puntilla para una franja de `alto` cm: en las angostas va la versión fina. */
+function puntilla(tipo: string, alto: number) {
+  const fino = alto < 2.4;
+  const id = fino ? (tipo === "abanico" ? "abanico_fino" : "picot_fino") : tipo;
+  const [ancho, largo] = PUNTILLAS[id];
+  return { tejido: `puntilla_${id}`, ancho: (ancho * alto) / largo };
+}
+
 interface Foto {
   /** Luz de cada punto del hilo (168 = tono normal) y si hay hilo o hueco */
   luz: Uint8ClampedArray;
@@ -132,6 +161,7 @@ export const texturasTaller = {
   listo: tejidoListo,
   cargar: cargarTejido,
   tejido: lienzoTejido,
+  puntilla,
   esTela,
   tela: lienzoTela,
   normal: normalDesdeAltura,

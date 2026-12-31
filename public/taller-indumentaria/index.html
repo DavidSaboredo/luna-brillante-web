@@ -645,7 +645,8 @@ function palFor(m,color,c2,gray){
  if(gray)return{base:'#a8a8a8',light:'#ffffff',dark:'#383838',c2:'#707070',bg:m.see?null:'#1c1c1c'};
  return{base:color,light:shade(color,18),dark:shade(color,-24),c2:c2||shade(color,30),bg:m.see?null:shade(color,-36)};
 }
-function texEntry(p){
+function texEntry(p,mm){
+ if(mm){var kp=mm.ft.tejido+'|'+p.color;return texCache[kp]||(fotoLista(mm)?texCache[kp]={canvas:LUNA.texturas.tejido(mm.ft.tejido,mm.ft.tex,p.color,'color'),url:null}:{canvas:telaLisa(p.color),url:null})}
  var key=p.mat+'|'+p.color+'|'+(MAT(p.mat).two?p.color2:'');
  if(texCache[key])return texCache[key];
  if(Object.keys(texCache).length>40)texCache={};
@@ -662,7 +663,7 @@ var bajando={};
 function fotoLista(m){
  var t=m.ft.tejido,TX=LUNA.texturas;if(TX.listo(t))return true;
  if(!bajando[t]){bajando[t]=1;TX.cargar(t).then(function(){delete bajando[t];
-  if(R)Object.keys(R.meshes).forEach(function(k){var q=pieceOf(k)&&P(k),f=q&&!q.orig&&MAT(q.mat).ft;if(f&&f.tejido===t)update3D(k)});
+  if(R)Object.keys(R.meshes).forEach(function(k){var q=pieceOf(k)&&P(k),f=q&&!q.orig&&MAT(q.mat),e=f&&puntillaEn(f,k);if(f&&((f.ft&&f.ft.tejido===t)||(e&&e.ft.tejido===t)))update3D(k)});
   render2D();avisar()})}
  return false}
 /* Relieve: mapa de normales para fotos y telas tejidas; el dibujo de antes para el resto */
@@ -731,6 +732,7 @@ function surf(o){
   /* el ancho se mide desde el centro: el dibujo queda derecho adelante y parejo a los dos lados */
   if(!o.tira){var me=U[i][nr>>1];for(j=0;j<=nr;j++)uv[(i*(nr+1)+j)*2]-=me}}
  if(o.tira){var mi=nh>>1;for(j=0;j<=nr;j++){var t1=P[mi][Math.max(0,j-1)],t2=P[mi][Math.min(nr,j+1)],tl=Math.hypot(t2[0]-t1[0],t2[1]-t1[1],t2[2]-t1[2])||1;
+  for(i=0;i<=nh;i++)uv[(i*(nr+1)+j)*2+1]=(o.fin?nh-i:i)/nh*o.tira;
   for(i=0;i<=nh;i++)uv[(i*(nr+1)+j)*2]=U[mi][j]+((P[i][j][0]-P[mi][j][0])*(t2[0]-t1[0])+(P[i][j][1]-P[mi][j][1])*(t2[1]-t1[1])+(P[i][j][2]-P[mi][j][2])*(t2[2]-t1[2]))/tl}}
  for(i=0;i<nh;i++)for(j=0;j<nr;j++){var a1=i*(nr+1)+j,b1=a1+nr+1;idx.push(a1,b1,a1+1,b1,b1+1,a1+1)}
  var g=new THREE.BufferGeometry();
@@ -739,6 +741,7 @@ function surf(o){
  var N=g.attributes.normal.array,af=0;
  for(i=0;i<=nh;i++){var cx=0,cz=0;for(j=0;j<=nr;j++){cx+=P[i][j][0];cz+=P[i][j][2]}cx/=nr+1;cz/=nr+1;for(j=0;j<=nr;j++){k=(i*(nr+1)+j)*3;af+=N[k]*(P[i][j][0]-cx)+N[k+2]*(P[i][j][2]-cz)}}
  if(af<0){for(i=0;i<idx.length;i+=3){k=idx[i+1];idx[i+1]=idx[i+2];idx[i+2]=k}g.setIndex(idx);g.computeVertexNormals()}
+ if(o.tira)g.userData.tira={alto:o.tira,vuelta:U[nh>>1][nr]};
  return g;
 }
 function torsoGeo(o){
@@ -768,7 +771,7 @@ function skirtGeo(front,o){o=o||{};
 }
 function pantGeo(side,front,o,va,vb,nh){o=o||{};
  var yc=FIT.landmarks.crotchY,y0=o.y0||.03,fl=o.fl===undefined?.062:o.fl,fs=o.fs||.52,ez=o.ease||.007;
- return surf({phi0:front?-PI/2:PI/2,dphi:PI,nh:nh||40,nr:20,v0:function(){return va===undefined?y0:va},v1:function(){return vb===undefined?1.07:vb},
+ return surf({tira:nh===4?vb-va:0,phi0:front?-PI/2:PI/2,dphi:PI,nh:nh||40,nr:20,v0:function(){return va===undefined?y0:va},v1:function(){return vb===undefined?1.07:vb},
   pt:function(y,phi){
    var flare=fl*Math.pow(Math.max(0,(fs-y)/(fs-.03)),1.5),lp=legPt(side,y,phi,ez+flare),w=sstep(yc-.07,yc+.07,y);
    if(w<=0)return lp;
@@ -968,13 +971,13 @@ function baseArriba(f){
   g.setIndex(out);g.computeVertexNormals();return g}
  function tela(fr,v0,v1,nh){return function(){return sisa(surf({phi0:fr?-PI/2:PI/2,dphi:PI,nh:nh||80,nr:110,recta:1,v0:v0,v1:v1,pt:pt}))}}
  ps.push(lisa('del','Delantero','cuerpo',tela(true,K(yb),aba)),lisa('esp','Espalda','cuerpo',tela(false,K(yb),aba)));
- ps.push(lisa('cue','Cuello','cuerpo',function(){return surf({tira:1,phi0:PI,dphi:PI*2,nh:6,nr:128,v0:aba,v1:f.cuello==='alto'?function(q){return 1.462-.022*Math.cos(q)}:arr,pt:function(y,q){var c=f.cuello==='alto'?sstep(1.42,1.455,y):0;return trunkPt(y,q,(of*.7+.002)*(1-c)+.007*c)}})}));
+ ps.push(lisa('cue','Cuello','cuerpo',function(){return surf({tira:.014,fin:1,phi0:PI,dphi:PI*2,nh:6,nr:128,v0:aba,v1:f.cuello==='alto'?function(q){return 1.462-.022*Math.cos(q)}:arr,pt:function(y,q){var c=f.cuello==='alto'?sstep(1.42,1.455,y):0;return trunkPt(y,q,(of*.7+.002)*(1-c)+.007*c)}})}));
  if(vest){var yf=hem+borde;ps.push(lisa('fad','Falda delantera','falda',tela(true,K(yf),K(cin),34)),lisa('fat','Falda trasera','falda',tela(false,K(yf),K(cin),34)))}
- ps.push(lisa('rue','Ruedo',vest?'falda':'cuerpo',function(){return surf({phi0:-PI/2,dphi:PI*2,nh:4,nr:128,v0:K(hem),v1:K(hem+borde),pt:pt})}));
+ ps.push(lisa('rue','Ruedo',vest?'falda':'cuerpo',function(){return surf({tira:borde,phi0:-PI/2,dphi:PI*2,nh:4,nr:128,v0:K(hem),v1:K(hem+borde),pt:pt})}));
  if(!sin){var t1=Math.min(.96,.95*f.manga/54),tb=t1-.055,e0=.007+f.holgura*.0011;
   [[1,'mi','pui','izquierda'],[-1,'md','pud','derecha']].forEach(function(s){
    var mp=function(t,q){return armPt(s[0],t,q,of+.003+(e0-of-.003)*sstep(-.02,.32,t)+.004*t+(f.campana?.085*Math.pow(Math.max(0,t),1.5):0))};
-   ps.push(lisa(s[1],'Manga '+s[3],'manga',function(){return surf({phi0:PI,dphi:PI*2,nh:24,nr:24,v0:K(-.10),v1:K(tb),pt:mp})}),lisa(s[2],'Borde de manga','manga',function(){return surf({phi0:PI,dphi:PI*2,nh:4,nr:24,v0:K(tb),v1:K(t1),pt:mp})}))})}
+   ps.push(lisa(s[1],'Manga '+s[3],'manga',function(){return surf({phi0:PI,dphi:PI*2,nh:24,nr:24,v0:K(-.10),v1:K(tb),pt:mp})}),lisa(s[2],'Borde de manga','manga',function(){return surf({tira:.032,fin:1,phi0:PI,dphi:PI*2,nh:4,nr:48,v0:K(tb),v1:K(t1),pt:mp})}))})}
  return ps}
 function basePantalon(f){
  var C={ajustado:[.005,0,.8],recto:[.012,.020,.75],ancho:[.022,.036,.82],palazzo:[.016,.090,.86],oxford:[.006,.062,.5]}[f.corte],yc=FIT?FIT.landmarks.crotchY:.77,
@@ -983,7 +986,8 @@ function basePantalon(f){
  ps.push(lisa('dil','Delantero izquierdo','pantalon',parte(1,true,hem+b,arr-.04)),lisa('ddr','Delantero derecho','pantalon',parte(-1,true,hem+b,arr-.04)),lisa('til','Trasero izquierdo','pantalon',parte(1,false,hem+b,arr-.04)),lisa('tdr','Trasero derecho','pantalon',parte(-1,false,hem+b,arr-.04)));
  ps.push(lisa('pre','Pretina','pretina',function(){return torsoGeo({y0:arr-.042,y1:arr,off:.0135,full:true,nh:4})}));
  [[1,'rui','izquierda'],[-1,'rud','derecha']].forEach(function(s){ps.push(lisa(s[1],'Ruedo pierna '+s[2],'pantalon',function(){
-  var A=parte(s[0],true,hem,hem+b,4)(),B=parte(s[0],false,hem,hem+b,4)(),na=A.attributes.position.count,g=new THREE.BufferGeometry();
+  var A=parte(s[0],true,hem,hem+b,4)(),B=parte(s[0],false,hem,hem+b,4)(),na=A.attributes.position.count,g=new THREE.BufferGeometry(),la=A.userData.tira.vuelta,ub=B.attributes.uv.array;
+  for(var m=0;m<ub.length;m+=2)ub[m]+=la;g.userData.tira={alto:b,vuelta:la+B.userData.tira.vuelta};
   ['position','uv'].forEach(function(k){var a=A.attributes[k],c=B.attributes[k],u=new Float32Array(a.array.length+c.array.length);u.set(a.array);u.set(c.array,a.array.length);g.setAttribute(k,new THREE.Float32BufferAttribute(u,a.itemSize))});
   g.setIndex(Array.from(A.index.array).concat(Array.from(B.index.array).map(function(i){return i+na})));g.computeVertexNormals();return g}))});
  return ps}
@@ -993,7 +997,7 @@ function basePollera(f){
  var K=function(y){return function(){return y}},S=function(fr,a,c,nh){return function(){return surf({phi0:fr?-PI/2:PI/2,dphi:PI,nh:nh,nr:48,v0:K(a),v1:K(c),pt:pt})}};
  return[lisa('fad','Falda delantera','falda',S(true,hem+b,arr-.04,30)),lisa('fat','Falda trasera','falda',S(false,hem+b,arr-.04,30)),
   lisa('pre','Pretina','pretina',function(){return torsoGeo({y0:arr-.042,y1:arr,off:.0145,full:true,nh:4})}),
-  lisa('rue','Ruedo','falda',function(){return surf({phi0:-PI/2,dphi:PI*2,nh:4,nr:96,v0:K(hem),v1:K(hem+b),pt:pt})})]}
+  lisa('rue','Ruedo','falda',function(){return surf({tira:b,phi0:-PI/2,dphi:PI*2,nh:4,nr:96,v0:K(hem),v1:K(hem+b),pt:pt})})]}
 function armarBase(f){
  if(!f||!/^(remera|vestido|pantalon|pollera)$/.test(f.base))return;
  var q={base:f.base,cuello:String(f.cuello||''),corte:String(f.corte||''),campana:!!f.campana};['largo','holgura','escoteN','escoteP','manga'].forEach(function(k){q[k]=isFinite(f[k])?+f[k]:0});
@@ -1437,16 +1441,23 @@ function disposeMesh(o){o.traverse(function(n){if(n.userData.ap){if(n.material.m
 function makeMat(p,key){
  var pcm=key?pieceOf(key):null;
  if(pcm&&pcm.mh&&p.orig){var om=new THREE.MeshStandardMaterial({color:0xffffff,roughness:.85,metalness:0,side:THREE.DoubleSide,alphaTest:/lace/.test(pcm.mh)?.35:0});mhTex(pcm.mh).then(function(t){om.map=t;om.needsUpdate=true;if(R)R.dirty=true},function(){});return om}
- var m=MAT(p.mat),map=new THREE.CanvasTexture(texEntry(p).canvas),be=bumpEntry(m),bump=new THREE.CanvasTexture(be.canvas),t=tileCm(p);
+ var m=MAT(p.mat),ti=key&&TIRA[key],pu=puntillaEn(m,key),map=new THREE.CanvasTexture(texEntry(p,pu).canvas),be=bumpEntry(pu||m),bump=new THREE.CanvasTexture(be.canvas),t=tileCm(p);
  [map,bump].forEach(function(x){x.wrapS=x.wrapT=THREE.RepeatWrapping;x.anisotropy=R.aniso});
- map.encoding=THREE.sRGBEncoding;map.repeat.set(100/t[0],100/t[1]);bump.repeat.copy(map.repeat);
+ map.encoding=THREE.sRGBEncoding;map.repeat.set(100/t[0],100/t[1]);
+ if(ti){
+  /* en una franja entra un número justo de motivos: a lo ancho empalma y a lo alto no queda ninguno cortado */
+  var an=pu?pu.ancho:t[0]/100,al=t[1]/100;map.repeat.set(Math.max(1,Math.round(ti.vuelta/an))/ti.vuelta,pu?1/ti.alto:Math.max(1,Math.round(ti.alto/al))/ti.alto);
+  if(pu){map.wrapT=bump.wrapT=THREE.ClampToEdgeWrapping;if(ti.y0!==undefined)map.offset.y=ti.y0}
+ }else if(pcm&&(pcm.zone||pcm.role==='manga'))map.repeat.y*=-1;/* en estas piezas el largo se mide hacia abajo: así el punto queda derecho */
+ if(ti&&ti.inv){map.repeat.y*=-1}
+ bump.repeat.copy(map.repeat);bump.offset.copy(map.offset);
  var o={map:map,roughness:m.rough,metalness:0,side:THREE.DoubleSide,alphaTest:m.see?.5:0};
  if(!be.nor){o.bumpMap=bump;o.bumpScale=p.relief*.35;return new THREE.MeshStandardMaterial(o)}
  o.normalMap=bump;var nk=m.k==='crochet'?p.relief*.5:Math.min(1.2,p.relief*2);o.normalScale=new THREE.Vector2(nk,nk);
  /* los hilos claros se quemaban con la luz del estudio y se perdía el dibujo */
  var cc=new THREE.Color(p.color),lz=1-.2*(cc.r*.3+cc.g*.59+cc.b*.11);o.color=new THREE.Color(lz,lz,lz);
  /* de lejos, lo calado se ve como un velo en vez de desaparecer */
- if(m.see){o.alphaTest=.2;o.alphaToCoverage=true;o.blending=THREE.CustomBlending;o.blendSrc=THREE.OneFactor;o.blendDst=THREE.ZeroFactor;o.blendSrcAlpha=THREE.OneFactor;o.blendDstAlpha=THREE.OneFactor}
+ if(m.see||pu){o.alphaTest=.2;o.alphaToCoverage=true;o.blending=THREE.CustomBlending;o.blendSrc=THREE.OneFactor;o.blendDst=THREE.ZeroFactor;o.blendSrcAlpha=THREE.OneFactor;o.blendDstAlpha=THREE.OneFactor}
  return new THREE.MeshStandardMaterial(o);
 }
 function applySel3D(){
@@ -1526,7 +1537,7 @@ function mhZones(id,geo){
     else d=Math.min(.045-Math.abs(X+A-2*A*(ycib-Y)/(ycib-hy))*cos,Zz,Y-hy,ycib-Y);
     s3[i*nz2+nz+q]=(br?K*(ab-.5):K*(.5-ab)+K*(.5-nk))+1+Math.min(1.5,d*SH)})}
   sc=s3;nz=nz2;keep=keep.concat(ins)}
- return me.zn={list:keep,n:n,nz:nz,sc:sc,rep:rep,nb:nb,cls:cls,side:side,vs:vs,uvP:uvP,arm:arm,leg:leg,pants:pants,ymin:ymin,top:dress?1.03:ymax,fam:keep.map(function(c){return c==='fa'||c==='pi'||c==='do'||c==='fr'||(c==='en'&&dress)})}}
+ return me.zn={list:keep,n:n,nz:nz,sc:sc,rep:rep,nb:nb,cls:cls,side:side,vs:vs,uvP:uvP,ymaxG:ymax,arm:arm,leg:leg,pants:pants,ymin:ymin,top:dress?1.03:ymax,fam:keep.map(function(c){return c==='fa'||c==='pi'||c==='do'||c==='fr'||(c==='en'&&dress)})}}
 function zoneArg(Z,i){var b=0,bv=-1e9;for(var z=0;z<Z.nz;z++){var v=Z.sc[i*Z.nz+z];if(v>bv){bv=v;b=z}}return b}
 function zoneSetup(gid,pc,geo){
  if(G[gid].slot==='shoes'||!pc.mh)return null;
@@ -1571,6 +1582,10 @@ function zoneMeshes(gid,main,zs){
  for(i=0;i<n;i++)for(z=0;z<nz&&z<8;z++){var v=Z.sc[i*nz+z];if(z<4)za[i*4+z]=v;else zb[i*4+z-4]=v}
  for(i=0;i<n;i++)for(z=nz;z<8;z++){if(z<4)za[i*4+z]=-1e3;else zb[i*4+z-4]=-1e3}
  var info=R.zinfo[gid]={uvO:new THREE.BufferAttribute(apUVs(gid+'.p'),2),uvP:new THREE.BufferAttribute(Z.uvP,2),list:Z.list,Z:Z};
+ /* franjas del borde: dónde termina la prenda y dónde termina cada manga */
+ (function(){var h=.07*(Z.ymaxG-Z.ymin);TIRA[gid+'.zdo']=h>.015?{alto:h,vuelta:PI*2*.2,inv:1,y0:-Z.ymin/h}:null;
+  var a=[],L=0;for(i=0;i<n;i++)if(Z.cls[i]===1){a.push(Z.uvP[i*2+1]);L=Math.max(L,Z.uvP[i*2+1]/(Z.vs[i]||1))}a.sort(function(x,y){return x-y});
+  var fin=a.length?a[Math.floor(a.length*.985)]:0,hp=fin-.82*L;TIRA[gid+'.zpu']=hp>.012?{alto:hp,vuelta:PI*2*.05,inv:1,y0:fin/hp}:null})();
  var aFa=new THREE.BufferAttribute(za,4),aFb=new THREE.BufferAttribute(zb,4),aCt=new THREE.BufferAttribute(zs.zct,1);
  var bk=Z.list.map(function(){return[]}),fm=Z.list.map(function(){return[]});
  for(t=0;t<nt;t++){var a=ix[t*3],b=ix[t*3+1],c=ix[t*3+2],vv=[a,b,c];
@@ -1583,6 +1598,11 @@ function zoneMeshes(gid,main,zs){
   var m=new THREE.Mesh(g2,zoneHook(makeMat(P(key),key),z));m.userData.orig=!!P(key).orig;m.userData.key=key;m.userData.zi=z;m.userData.fmap=fm[z];m.frustumCulled=false;m.castShadow=m.receiveShadow=true;
   m.raycast=function(rc,hits){var n0=hits.length;THREE.Mesh.prototype.raycast.call(this,rc,hits);for(var h=hits.length-1;h>=n0;h--){if(!zoneOwn(this,hits[h]))hits.splice(h,1)}};
   R.garments.add(m);R.meshes[key]=m;R.zgeos.push(g2)})}
+var TIRA={};
+/* Puntilla de una franja: el ruedo, el puño o el escote cuando el punto elegido se teje como borde */
+function puntillaEn(m,key){
+ var q=m.ft&&m.ft.puntilla,t=key&&TIRA[key];if(!q||!t)return null;
+ var d=LUNA.texturas.puntilla(q,t.alto*100);return{ft:{tejido:d.tejido,tex:m.ft.tex},ancho:d.ancho/100}}
 function rebuild3D(){
  if(!R||!R.ready)return;
  while(R.garments.children.length){var c=R.garments.children[0];R.garments.remove(c);disposeMesh(c)}
@@ -1591,7 +1611,7 @@ function rebuild3D(){
   if(pc.zone)return;
   var key=gid+'.'+pc.id,geo,weld=false,zs=null;
   if(pc.mh){var me=MHC[pc.mh];if(!me||!me.pk){say('Cargando prenda…');mhLoad(pc.mh).then(function(){if(state.outfit.indexOf(gid)>=0)rebuild3D()},function(){say('No se pudo cargar la prenda')});return}geo=mhGeo(pc.mh,!!P(key).orig);weld=true;zs=zoneSetup(gid,pc,geo)}else geo=pc.g();
-  var S=bindGarment(geo,pc.role,gid,weld),mesh=new THREE.Mesh(geo,makeMat(P(key),key));mesh.userData.orig=!!P(key).orig;geo.attributes.position.setUsage(THREE.DynamicDrawUsage);geo.attributes.normal.setUsage(THREE.DynamicDrawUsage);mesh.frustumCulled=false;S.gid=gid;S.role=pc.role;R.garmentS.push(S);R.forceSkin=true;mesh.userData.key=key;
+  TIRA[key]=geo.userData.tira||null;var S=bindGarment(geo,pc.role,gid,weld),mesh=new THREE.Mesh(geo,makeMat(P(key),key));mesh.userData.orig=!!P(key).orig;geo.attributes.position.setUsage(THREE.DynamicDrawUsage);geo.attributes.normal.setUsage(THREE.DynamicDrawUsage);mesh.frustumCulled=false;S.gid=gid;S.role=pc.role;R.garmentS.push(S);R.forceSkin=true;mesh.userData.key=key;
   mesh.castShadow=mesh.receiveShadow=true;R.garments.add(mesh);
   R.meshes[key]=mesh;R.full[gid]=mesh;
   if(zs){mesh.material.dispose();mesh.material=new THREE.MeshStandardMaterial({visible:false});mesh.castShadow=mesh.receiveShadow=false;mesh.raycast=function(){};zoneMeshes(gid,mesh,zs)}})});

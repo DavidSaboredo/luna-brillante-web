@@ -4,7 +4,7 @@ import { formaTaller, type FormaTaller } from "./basicas";
 import { cintura, TALLES } from "./medidas";
 import { categorias, puntosParaPrenda, rutaIlustracion, tx } from "./puntos";
 import { opcionesPara, PRENDAS, texturaDePunto, type Diseno, type EleccionZona, type Manga, type Opciones, type Prenda } from "./taller";
-import { tejidoDe, texturasTaller } from "./tejidos3d";
+import { puntillaDe, tejidoDe, texturasTaller } from "./tejidos3d";
 import { nom } from "./textos-crear";
 import type { Idioma } from "./textos";
 
@@ -179,6 +179,7 @@ export function crearPuente(idioma: Idioma, acciones: { listo: (api: ApiTaller) 
         cat: p.category,
         tex,
         ...tejidoDe(p.id, tex),
+        puntilla: puntillaDe(p.id, p.category),
         rep: p.repeat && { m: p.repeat.multiple, p: p.repeat.plus ?? 0 },
         img: rutaIlustracion(p),
       };
