@@ -946,8 +946,32 @@ MHL.forEach(function(m){var grp=m[6]||(m[2]==='dress'?'dress':m[2]==='bottom'?'s
 var FORMA={};
 function lisa(id,n,role,g){return{id:id,n:n,role:role,w:40,h:40,x:0,y:0,d:'M0,0 H40 V40 H0 Z',g:g}}
 /* cuerpo de la prenda: sigue el torso y de la cadera para abajo cae derecho, más lo que se abra */
+/* Del busto para arriba las prendas a medida siguen la piel: cada fila es un corte horizontal del cuerpo, brazo incluido.
+   (El torso medido para el resto no cuenta el nacimiento del brazo y ahí la tela quedaba adentro del cuerpo.) */
+var HOM={y0:1.25,dy:.004,n:56,nb:144,r:null};
+function hombroMedir(){
+ var P=R.bodyRest,ix=R.bodyM.geometry.index.array,H=HOM,tb=[],i,k,q;for(i=0;i<H.n;i++)tb.push(new Float32Array(H.nb));
+ var ce=[];for(i=0;i<H.n;i++){var c=trunkPt(H.y0+i*H.dy,0,0),d=trunkPt(H.y0+i*H.dy,PI,0),T=FIT.trunk,a=tabAt(T,H.y0+i*H.dy);ce.push([T.cx[a.i]*(1-a.t)+T.cx[a.i+1]*a.t,T.cz[a.i]*(1-a.t)+T.cz[a.i+1]*a.t])}
+ for(i=0;i<ix.length;i+=3){var v=[ix[i]*3,ix[i+1]*3,ix[i+2]*3],ys=[P[v[0]+1],P[v[1]+1],P[v[2]+1]],lo=Math.min(ys[0],ys[1],ys[2]),hi=Math.max(ys[0],ys[1],ys[2]);
+  if(hi<H.y0||Math.abs(P[v[0]])>.3)continue;
+  for(k=Math.max(0,Math.ceil((lo-H.y0)/H.dy));k<H.n&&H.y0+k*H.dy<=hi;k++){var y=H.y0+k*H.dy,s=[];
+   for(q=0;q<3;q++){var A=v[q],B=v[(q+1)%3],ya=P[A+1],yb=P[B+1];if((ya<=y)!==(yb<=y)){var u=(y-ya)/(yb-ya);s.push([P[A]+(P[B]-P[A])*u-ce[k][0],P[A+2]+(P[B+2]-P[A+2])*u-ce[k][1]])}}
+   if(s.length<2)continue;
+   var m=Math.max(2,Math.ceil(Math.hypot(s[1][0]-s[0][0],s[1][1]-s[0][1])/.0015));
+   for(q=0;q<=m;q++){var X=s[0][0]+(s[1][0]-s[0][0])*q/m,Z=s[0][1]+(s[1][1]-s[0][1])*q/m,rr=Math.hypot(X,Z),bi=Math.round(((Math.atan2(X,Z)/(2*PI))%1+1)%1*H.nb)%H.nb;if(rr>tb[k][bi])tb[k][bi]=rr}}}
+ for(k=0;k<H.n;k++){var T0=tb[k],vac=0;for(q=0;q<H.nb;q++)if(!T0[q]){for(i=1;i<H.nb&&!T0[(q+i)%H.nb]&&!T0[(q+H.nb-i)%H.nb];i++);T0[q]=Math.max(T0[(q+i)%H.nb],T0[(q+H.nb-i)%H.nb])}
+  for(i=0;i<2;i++)T0=T0.map(function(x,q){return(T0[(q+1)%H.nb]+x*2+T0[(q+H.nb-1)%H.nb])/4});tb[k]=T0}
+ H.c=ce;H.r=tb}
+function hombroPt(y,phi,off){
+ var w=sstep(1.262,1.282,y);if(!w||!R||!R.bodyRest)return trunkPt(y,phi,off);if(!HOM.r)hombroMedir();
+ /* la prenda apoya en los hombros: ahí casi no hay holgura, y la que hay va hacia arriba */
+ if(off>.005)off+=(.005-off)*sstep(1.30,1.37,y);
+ var H=HOM,k=(y-off*sstep(1.33,1.37,y)-H.y0)/H.dy;k=Math.max(0,Math.min(H.n-1.0001,k));
+ var i=Math.floor(k),u=k-i,r=radAt(H.r[i],H.nb,phi)*(1-u)+radAt(H.r[i+1],H.nb,phi)*u+off,cx=H.c[i][0]*(1-u)+H.c[i+1][0]*u,cz=H.c[i][1]*(1-u)+H.c[i+1][1]*u,x=cx+r*Math.sin(phi),z=cz+r*Math.cos(phi);
+ if(w<1){var o=trunkPt(y,phi,off);x=o[0]+(x-o[0])*w;z=o[2]+(z-o[2])*w}
+ return[x,y,z]}
 function cae(y,phi,off,o){
- var b=trunkPt(Math.max(.92,y),phi,off);if(!o||y>=o.y1)return b;
+ var b=hombroPt(Math.max(.92,y),phi,off);if(!o||y>=o.y1)return b;
  var s=(o.y1-y)/(o.y1-o.y0),a=o.abre*Math.pow(s,1.05)*(1+o.onda*Math.sin(phi*14)*s);
  return[b[0]+Math.sin(phi)*a,y,b[2]+Math.cos(phi)*a*.92]}
 function baseArriba(f){
@@ -956,32 +980,63 @@ function baseArriba(f){
  function pt(y,phi){return cae(y,phi,of+(vest?0:.009*sstep(1.12,1.04,y)),o)}
  /* escote: para cada ángulo se sube por el cuerpo hasta entrar en el hueco del cuello */
  function borde1(mas){var N=(f.cuello==='alto'?.062:f.escoteN/100)+mas,P=(f.cuello==='alto'?.03:f.escoteP/100)+mas,mem={},yN=1.3;
-  while(yN<1.49&&Math.abs(trunkPt(yN,PI/2,of*.7)[0])>N)yN+=.0015;
+  while(yN<1.49&&Math.abs(hombroPt(yN,PI/2,of)[0])>N)yN+=.0005;
   return function(phi){var k=Math.round(phi*1e4);if(mem[k]!==undefined)return mem[k];
-   var fr=Math.cos(phi)>=0,y,p,q,hueco;
-   for(y=1.2;y<1.5;y+=.0015){p=trunkPt(y,phi,of*.7);q=Math.abs(p[0])/N;if(q>=1)continue;
-    hueco=fr?(f.cuello==='v'?P*(1-q):f.cuello==='cuadrado'?P*(1-sstep(.9,1,q)):P*Math.sqrt(1-Math.pow(q,2.3))):(.02+mas)*Math.sqrt(1-q*q);
-    if(y>yN-hueco)break}
+   var fr=Math.cos(phi)>=0,y;
+   function falta(y){var q=Math.abs(hombroPt(y,phi,of)[0])/N;if(q>=1)return true;
+    return y<=yN-(fr?(f.cuello==='v'?P*(1-q):f.cuello==='cuadrado'?P*(1-sstep(.9,1,q)):P*Math.sqrt(1-Math.pow(q,2.3))):(.02+mas)*Math.sqrt(1-q*q))}
+   for(y=1.2;y<1.5&&falta(y);y+=.003);
+   for(var lo=y-.003,hi=y,m=0;m<9;m++){y=(lo+hi)/2;if(falta(y))lo=y;else hi=y}
    return mem[k]=y}}
- var arr=borde1(0),aba=borde1(.014),K=function(y){return function(){return y}};
- /* se recorta la sisa: con mangas, ahí empieza la manga */
- function sisa(g){
-  /* con mangas caladas la sisa va más adentro: si no, el hombro de la prenda se ve a través */
-  var pm=state.pieces['base_'+f.base+'.mi'],ve=!sin&&pm&&!pm.orig&&MAT(pm.mat).see;
-  var p=g.attributes.position.array,ix=Array.from(g.index.array),out=[],X=function(y,z){var t=Math.max(0,(1.40-y)/.105),u=Math.max(0,(1.36-y)/.065),a=.118+.018*sstep(1.38,1.43,y)+.052*u*u,b=.15+of*.6+.055*t*t;return sin?a:ve?a+(b-a)*sstep(.005,-.035,z):b},i;
-  function fuera(v){var y=p[v*3+1];return y>1.295&&Math.abs(p[v*3])>X(y,p[v*3+2])}
-  for(i=0;i<ix.length;i+=3){var a=ix[i],b=ix[i+1],c=ix[i+2];if(fuera(a)&&fuera(b)&&fuera(c))continue;out.push(a,b,c)}
-  var usa={};out.forEach(function(v){usa[v]=1});Object.keys(usa).forEach(function(v){v=+v;if(fuera(v))p[v*3]=(p[v*3]<0?-1:1)*X(p[v*3+1],p[v*3+2])});
-  g.setIndex(out);g.computeVertexNormals();return g}
- function tela(fr,v0,v1,nh){return function(){return sisa(surf({phi0:fr?-PI/2:PI/2,dphi:PI,nh:nh||80,nr:110,recta:1,v0:v0,v1:v1,pt:pt}))}}
+ var arr=borde1(0),aba=borde1(.014),ab2=borde1(.0165),K=function(y){return function(){return y}};
+ /* La sisa es una sola curva para las dos piezas: ahí se corta el cuerpo y desde ahí nace la manga. */
+ function anchoEn(y){var m=0;for(var q=1;q<2.2;q+=.05)m=Math.max(m,Math.abs(trunkPt(y,q,of)[0]),Math.abs(trunkPt(y,-q,of)[0]));return m}
+ var XS=Math.max(.155,anchoEn(1.27)+.002,anchoEn(1.26)+.002,anchoEn(1.25)+.002);
+ function XE(y){if(!sin)return XS;var u=Math.max(0,(1.365-y)/.09);return Math.min(XS,.118+.018*sstep(1.38,1.43,y)+.042*u*u)}
+ function sisa(g,manga){
+  var p=Array.from(g.attributes.position.array),uv=Array.from(g.attributes.uv.array),ix=g.index.array,out=[],mem={},i,yi=1.25;
+  function fu(v){if(manga)return Math.min(XS-.004-Math.abs(p[v*3]),p[v*3+1]-1.262);return p[v*3+1]>yi?Math.abs(p[v*3])-XE(p[v*3+1]):-1}
+  function corte(a,b){var k=a<b?a+'_'+b:b+'_'+a;if(mem[k]!==undefined)return mem[k];
+   var fa=fu(a),fb=fu(b),s=fa/(fa-fb),n=p.length/3,q;s=Math.max(0,Math.min(1,s));for(q=0;q<3;q++)p.push(p[a*3+q]+(p[b*3+q]-p[a*3+q])*s);for(q=0;q<2;q++)uv.push(uv[a*2+q]+(uv[b*2+q]-uv[a*2+q])*s);return mem[k]=n}
+  for(i=0;i<ix.length;i+=3){var pl=[],T3=[ix[i],ix[i+1],ix[i+2]];
+   for(var e=0;e<3;e++){var a=T3[e],b=T3[(e+1)%3],ia=fu(a)<=0,ib=fu(b)<=0;if(ia)pl.push(a);if(ia!==ib)pl.push(corte(a,b))}
+   for(e=2;e<pl.length;e++)out.push(pl[0],pl[e-1],pl[e])}
+  var h=new THREE.BufferGeometry();h.setAttribute('position',new THREE.Float32BufferAttribute(p,3));h.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));h.setIndex(out);h.computeVertexNormals();h.userData=g.userData;return h}
+ /* la misma curva vista desde el brazo: para cada ángulo, a qué altura y a qué distancia del eje está la costura */
+ /* junto a la costura la manga va siempre por encima del cuerpo */
+ function porFuera(p){if(p[1]<1.262||Math.abs(p[0])>XS+.004)return p;
+  var c=hombroPt(p[1],0,of),e=hombroPt(p[1],PI/2,of),cx=c[0],cz=e[2],ph=Math.atan2(p[0]-cx,p[2]-cz),b=hombroPt(p[1],ph,of+.0028),falta=Math.hypot(b[0]-cx,b[2]-cz)-Math.hypot(p[0]-cx,p[2]-cz);
+  return falta>0&&falta<.022?b:p}
+ function costura(lado){
+  var T=FIT.arms[lado>0?'L':'R'],X=XS-.004,L=[],y,q,a,b;
+  function medir(c){var x=c[0]-T.start[0],yy=c[1]-T.start[1],z=c[2]-T.start[2],D=function(v){return x*v[0]+yy*v[1]+z*v[2]},tt=D(T.dir)/T.L,k=(tt-T.t0)/T.dt,n=T.r.length;k=Math.max(0,Math.min(n-1.0001,k));
+   var i=Math.floor(k),u=k-i,A=D(T.f)-T.c1[i]*(1-u)-T.c1[i+1]*u,B=D(T.s)-T.c2[i]*(1-u)-T.c2[i+1]*u,ph=Math.atan2(B,A);
+   L.push({q:(ph+PI*2)%(PI*2),t:tt,r:Math.sqrt(A*A+B*B)-radAt(T.r[i],T.nb,ph)*(1-u)-radAt(T.r[i+1],T.nb,ph)*u})}
+  for(y=1.272;y<1.43;y+=.0015)[[0,1],[PI,-1]].forEach(function(e){
+   for(q=0;q<PI*.62;q+=.02){a=hombroPt(y,lado*(e[0]+e[1]*q),of);b=hombroPt(y,lado*(e[0]+e[1]*(q+.02)),of);
+    if(Math.abs(a[0])<X&&Math.abs(b[0])>=X){var s=(X-Math.abs(a[0]))/(Math.abs(b[0])-Math.abs(a[0]));medir([a[0]+(b[0]-a[0])*s,y,a[2]+(b[2]-a[2])*s]);break}}});
+  /* abajo el brazo baja más que la costura: ahí la manga nace adentro de la axila, pegada al brazo, y no deja piel al aire */
+  L.sort(function(m,n){return m.q-n.q});var hu=0,hk=0;L.forEach(function(m,k){var d=(L[(k+1)%L.length].q-m.q+PI*2)%(PI*2);if(d>hu){hu=d;hk=k}});
+  if(hu>.4){var q0=L[hk].q;for(q=.25;q<hu-.2;q+=.1)L.push({q:(q0+q)%(PI*2),t:0,r:of+.003})}
+  L.sort(function(m,n){return m.q-n.q});
+  var N=72,tab=[],i,j;for(i=0;i<N;i++){var qq=i/N*PI*2;for(j=0;j<L.length&&L[j].q<qq;j++);var m=L[(j+L.length-1)%L.length],n=L[j%L.length],d=(n.q-m.q+PI*2)%(PI*2)||1,s=((qq-m.q+PI*2)%(PI*2))/d;tab.push([m.t+(n.t-m.t)*s,m.r+(n.r-m.r)*s+.0028])}
+  for(var ps=0;ps<7;ps++)tab=tab.map(function(c,i){var a=tab[(i+N-1)%N],b=tab[(i+1)%N];return[(a[0]+c[0]*2+b[0])/4,(a[1]+c[1]*2+b[1])/4]});
+  return function(ph){var k=((ph/(PI*2))%1+1)%1*N,i=Math.floor(k),u=k-i,a=tab[i%N],b=tab[(i+1)%N];return[a[0]+(b[0]-a[0])*u,a[1]+(b[1]-a[1])*u]}}
+ function tela(fr,v0,v1,nh){return function(){return sisa(surf({phi0:fr?-PI/2:PI/2,dphi:PI,nh:nh||80,nr:110,recta:1,v0:K(0),v1:K(1),pt:function(s,q){var a=v0(q),b=v1(q);return pt(a+(b-a)*(nh?s:1-Math.pow(1-s,1.7)),q)}}))}}
  ps.push(lisa('del','Delantero','cuerpo',tela(true,K(yb),aba)),lisa('esp','Espalda','cuerpo',tela(false,K(yb),aba)));
- ps.push(lisa('cue','Cuello','cuerpo',function(){return surf({tira:.014,fin:1,phi0:PI,dphi:PI*2,nh:6,nr:128,v0:aba,v1:f.cuello==='alto'?function(q){return 1.462-.022*Math.cos(q)}:arr,pt:function(y,q){var c=f.cuello==='alto'?sstep(1.42,1.455,y):0;return trunkPt(y,q,(of*.7+.002)*(1-c)+.007*c)}})}));
+ ps.push(lisa('cue','Cuello','cuerpo',function(){return surf({tira:.014,fin:1,phi0:PI,dphi:PI*2,nh:6,nr:160,v0:ab2,v1:f.cuello==='alto'?function(q){return 1.462-.022*Math.cos(q)}:arr,pt:function(y,q){var c=f.cuello==='alto'?sstep(1.42,1.455,y):0;var h=hombroPt(y,q,of*(1-c)+.007*c);h[0]+=Math.sin(q)*.0012;h[1]+=.0012;h[2]+=Math.cos(q)*.0012;return h}})}));
  if(vest){var yf=hem+borde;ps.push(lisa('fad','Falda delantera','falda',tela(true,K(yf),K(cin),34)),lisa('fat','Falda trasera','falda',tela(false,K(yf),K(cin),34)))}
  ps.push(lisa('rue','Ruedo',vest?'falda':'cuerpo',function(){return surf({tira:borde,phi0:-PI/2,dphi:PI*2,nh:4,nr:128,v0:K(hem),v1:K(hem+borde),pt:pt})}));
  if(!sin){var t1=Math.min(.96,.95*f.manga/54),tb=t1-.055,e0=.007+f.holgura*.0011;
   [[1,'mi','pui','izquierda'],[-1,'md','pud','derecha']].forEach(function(s){
    var mp=function(t,q){return armPt(s[0],t,q,of+.003+(e0-of-.003)*sstep(-.02,.32,t)+.004*t+(f.campana?.085*Math.pow(Math.max(0,t),1.5):0))};
-   ps.push(lisa(s[1],'Manga '+s[3],'manga',function(){return surf({phi0:PI,dphi:PI*2,nh:24,nr:24,v0:K(-.10),v1:K(tb),pt:mp})}),lisa(s[2],'Borde de manga','manga',function(){return surf({tira:.032,fin:1,phi0:PI,dphi:PI*2,nh:4,nr:48,v0:K(tb),v1:K(t1),pt:mp})}))})}
+   ps.push(lisa(s[1],'Manga '+s[3],'manga',function(){
+    var cs=costura(s[0]),NH=36,NR=48,ho=function(t){return of+.003+(e0-of-.003)*sstep(-.02,.32,t)+.004*t+(f.campana?.085*Math.pow(Math.max(0,t),1.5):0)},
+     g=surf({phi0:PI,dphi:PI*2,nh:NH,nr:NR,v0:function(q){return cs(q)[0]},v1:K(tb),pt:function(t,q){var c=cs(q),w=1-sstep(0,Math.min(.24,tb-c[0]),t-c[0]);return porFuera(armPt(s[0],t,q,ho(t)*(1-w)+c[1]*w))}}),
+     uv=g.attributes.uv.array,md=(NH>>1)*(NR+1),LA=FIT.arms[s[0]>0?'L':'R'].L,base=[];
+    for(var j=0;j<=NR;j++)base.push(uv[(md+j)*2]);
+    for(var i=0;i<=NH;i++)for(j=0;j<=NR;j++){var c0=cs(PI+j/NR*PI*2)[0];uv[(i*(NR+1)+j)*2]=base[j];uv[(i*(NR+1)+j)*2+1]=(c0+(tb-c0)*i/NH+.2)*LA}
+    var nv=g.attributes.position.count,o=[];g=sisa(g,true);for(i=0;i<=NR;i++)o.push(i);for(i=nv;i<g.attributes.position.count;i++)o.push(i);g.userData.sisa=o;return g}),lisa(s[2],'Borde de manga','manga',function(){return surf({tira:.032,fin:1,phi0:PI,dphi:PI*2,nh:4,nr:48,v0:K(tb),v1:K(t1),pt:mp})}))})}
  return ps}
 function basePantalon(f){
  var C={ajustado:[.005,0,.8],recto:[.012,.020,.75],ancho:[.022,.036,.82],palazzo:[.016,.090,.86],oxford:[.006,.062,.5]}[f.corte],yc=FIT?FIT.landmarks.crotchY:.77,
@@ -1645,6 +1700,12 @@ var TIRA={};
 function puntillaEn(m,key){
  var q=m.ft&&m.ft.puntilla,t=key&&TIRA[key];if(!q||!t)return null;
  var d=LUNA.texturas.puntilla(q,t.alto*100);return{ft:{tejido:d.tejido,tex:m.ft.tex},ancho:d.ancho/100}}
+/* la costura de la sisa se mueve igual en la manga que en el cuerpo, así no se abre con la pose */
+function coserSisas(){
+ R.garmentS.forEach(function(M){var n=M.geo.userData.sisa;if(!n)return;
+  var C=R.garmentS.filter(function(q){return q.gid===M.gid&&q.role==='cuerpo'});
+  n.forEach(function(i){var bd=1e9,bs=null,bv=0;C.forEach(function(q){for(var v=0;v<q.n;v++){var x=q.rest[v*3]-M.rest[i*3],y=q.rest[v*3+1]-M.rest[i*3+1],z=q.rest[v*3+2]-M.rest[i*3+2],d=x*x+y*y+z*z;if(d<bd){bd=d;bs=q;bv=v}}});
+   if(bs&&bd<5e-5)for(var k=0;k<4;k++){M.jj[i*4+k]=bs.jj[bv*4+k];M.jw[i*4+k]=bs.jw[bv*4+k]}})})}
 function rebuild3D(){
  if(!R||!R.ready)return;
  while(R.garments.children.length){var c=R.garments.children[0];R.garments.remove(c);disposeMesh(c)}
@@ -1657,6 +1718,7 @@ function rebuild3D(){
   mesh.castShadow=mesh.receiveShadow=true;R.garments.add(mesh);
   R.meshes[key]=mesh;R.full[gid]=mesh;
   if(zs){mesh.material.dispose();mesh.material=new THREE.MeshStandardMaterial({visible:false});mesh.castShadow=mesh.receiveShadow=false;mesh.raycast=function(){};zoneMeshes(gid,mesh,zs)}})});
+ coserSisas();
  if(R.zNew){R.zNew=false;state.outfit.forEach(function(gid){if(state.sel&&state.sel.split('.')[0]===gid&&pieceOf(state.sel)&&pieceOf(state.sel).hid)state.sel=gid+'.'+fp(G[gid]).id});layersRender();renderMats();renderProps();render2D()}
  apRebuild();buildCloth();applySel3D();R.dirty=true;avisar();
  if(apPend&&R.full[apPend.gid]&&R.zinfo[apPend.gid])setTimeout(apPendiente,500);
