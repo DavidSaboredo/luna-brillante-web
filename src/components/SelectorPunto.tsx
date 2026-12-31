@@ -7,7 +7,7 @@ import { categorias, coincide, nombreCategoria, puntosParaPrenda, rutaIlustracio
 import { textosPuntos } from "@/lib/textos-puntos";
 import { useIdioma } from "./Idioma";
 import { texturaDePunto } from "@/lib/taller";
-import { muestraTextura } from "@/lib/texturas3d";
+import { muestraTejido } from "@/lib/tejidos3d";
 import type { Punto } from "@/lib/puntos";
 
 /** Miniatura con la misma baldosa que se aplica sobre la pieza en 3D, en el color de la zona.
@@ -25,18 +25,21 @@ function MiniTextura({ punto, color }: { punto: Punto; color: string }) {
   }, []);
   useEffect(() => {
     if (!visible) return;
-    try {
-      setUrl(muestraTextura(texturaDePunto(punto), color));
-    } catch {
-      setUrl(null);
-    }
+    let vigente = true;
+    muestraTejido(punto.id, texturaDePunto(punto), color).then(
+      (u) => vigente && setUrl(u),
+      () => vigente && setUrl(null),
+    );
+    return () => {
+      vigente = false;
+    };
   }, [visible, punto, color]);
   return (
     <span
       ref={ref}
       aria-hidden
       className="h-12 w-16 shrink-0 rounded-lg border border-borde bg-crema"
-      style={url ? { backgroundImage: `url(${url})`, backgroundSize: "48px 48px" } : undefined}
+      style={url ? { backgroundImage: `url(${url})`, backgroundSize: "64px 64px" } : undefined}
     />
   );
 }

@@ -626,7 +626,7 @@ function torsionDeHilo(c: Ctx) {
 }
 
 /** Convierte el mapa de alturas (gris) en un mapa de normales con un filtro de Sobel, repetible sin costuras. */
-function normalDesdeAltura(origen: HTMLCanvasElement, fuerza: number): HTMLCanvasElement {
+export function normalDesdeAltura(origen: HTMLCanvasElement, fuerza: number): HTMLCanvasElement {
   const n = origen.width;
   const c = origen.getContext("2d")!;
   const src = c.getImageData(0, 0, n, n).data;
@@ -697,17 +697,6 @@ export function crearTextura(textura: string, color: string): TexturaTejido {
   return res;
 }
 
-const muestras = new Map<string, string>();
-/** Imagen (data URL) de la misma baldosa que se aplica en la prenda, para las miniaturas del selector. */
-export function muestraTextura(textura: string, color: string): string {
-  const clave = `${textura}|${color}`;
-  const hecha = muestras.get(clave);
-  if (hecha) return hecha;
-  const url = (crearTextura(textura, color).map.image as HTMLCanvasElement).toDataURL("image/png");
-  muestras.set(clave, url);
-  return url;
-}
-
 /** Solo el dibujo (color o relieve) de una baldosa, sin texturas de three: lo usa el taller 3D, que corre en su propia página. */
 export function lienzoTextura(textura: string, color: string, modo: "color" | "bump"): HTMLCanvasElement {
   const lienzo = document.createElement("canvas");
@@ -717,10 +706,4 @@ export function lienzoTextura(textura: string, color: string, modo: "color" | "b
   if (modo === "color") ruido(c, color);
   else torsionDeHilo(c);
   return lienzo;
-}
-
-/** Tamaño real de la baldosa (cm) y si tiene huecos. */
-export function datosTextura(textura: string) {
-  const d = datosDe(textura);
-  return { tam: d.tam, calado: d.calado };
 }

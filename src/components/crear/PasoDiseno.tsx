@@ -8,10 +8,19 @@ import { coincide, puntosParaPrenda, rutaIlustracion, tx } from "@/lib/puntos";
 import { AJUSTES, COLORES, infoMaterial, LARGOS, MANGAS, TELAS, type Opciones, type Prenda } from "@/lib/taller";
 import { nom } from "@/lib/textos-crear";
 import { textosMiPrenda } from "@/lib/textos-mi-prenda";
-import { muestraTextura } from "@/lib/texturas3d";
+import { lienzoTela } from "@/lib/telas3d";
 import { useIdioma } from "../Idioma";
 
 const DE_A = 12;
+
+const telas = new Map<string, string>();
+/** Muestra de la tela en su color, para la lista. */
+function muestraTela(id: string, color: string) {
+  const clave = `${id}|${color}`;
+  let url = telas.get(clave);
+  if (!url) telas.set(clave, (url = lienzoTela(id, color, "color").toDataURL()));
+  return url;
+}
 
 function Opcion({ titulo, children }: { titulo: string; children: ReactNode }) {
   return (
@@ -243,7 +252,7 @@ export default function PasoDiseno({
                       aria-pressed={eleccion.material === x.id}
                       className={`flex w-full items-center gap-3 rounded-xl border bg-papel p-2 text-left ${eleccion.material === x.id ? "border-vino !bg-rubor" : "border-borde"}`}
                     >
-                      <span aria-hidden className="h-14 w-14 shrink-0 rounded-lg border border-borde" style={{ backgroundImage: `url(${muestraTextura(x.id, eleccion.color)})`, backgroundSize: "56px" }} />
+                      <span aria-hidden className="h-14 w-14 shrink-0 rounded-lg border border-borde" style={{ backgroundImage: `url(${muestraTela(x.id, eleccion.color)})`, backgroundSize: "190px" }} />
                       <span>
                         <span className="block font-semibold">{nom(x.nombre, idioma)}</span>
                         <span className="block text-sm text-tinta-suave">{nom(x.descripcion, idioma)}</span>

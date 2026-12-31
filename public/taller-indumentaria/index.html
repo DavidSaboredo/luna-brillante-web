@@ -577,8 +577,10 @@ var MATS=[
 ];
 /* Puntos de la biblioteca de Luna Brillante: se suman a los básicos, con su textura y su múltiplo. */
 var LBP={};
-if(LUNA)LUNA.puntos.forEach(function(q){LBP[q.id]=q;MATS.push({id:'lb_'+q.id,n:q.n,k:'crochet',lb:q,see:q.calado?1:0,cols:q.tam*1.6,rows:q.tam*1.4,rough:.95})});
+if(LUNA)LUNA.puntos.forEach(function(q){LBP[q.id]=q;MATS.push({id:'lb_'+q.id,n:q.n,k:'crochet',lb:q,see:q.calado?1:0,cols:q.ancho*1.6,rows:q.alto*1.4,rough:.95})});
 var BAS={bajo:'single_crochet',v:'v_stitch',malla:'filet_mesh',granny:'granny_square',abanico:'fan_stitch'};
+/* Los básicos con la misma puntada que un punto de la biblioteca usan su foto */
+if(LUNA)MATS.forEach(function(m){var q=!m.lb&&!m.two&&LBP[BAS[m.id]];if(q){m.ft=q;m.see=q.calado?1:0;m.cols=q.ancho*1.6;m.rows=q.alto*1.4}else if(m.lb)m.ft=m.lb});
 function puntoDe(m){return m.lb||LBP[BAS[m.id]]||null}
 function MAT(id){for(var i=0;i<MATS.length;i++)if(MATS[i].id===id)return MATS[i];return MATS[0]}
 
@@ -646,15 +648,28 @@ function palFor(m,color,c2,gray){
 function texEntry(p){
  var key=p.mat+'|'+p.color+'|'+(MAT(p.mat).two?p.color2:'');
  if(texCache[key])return texCache[key];
- if(Object.keys(texCache).length>90)texCache={};
- var m=MAT(p.mat);if(m.lb)return texCache[key]={canvas:LUNA.textura(m.lb.tex,p.color,'color'),url:null};
+ if(Object.keys(texCache).length>40)texCache={};
+ var m=MAT(p.mat),TX=LUNA&&LUNA.texturas;
+ if(m.ft)return fotoLista(m)?texCache[key]={canvas:TX.tejido(m.ft.tejido,m.ft.tex,p.color,'color'),url:null}:{canvas:telaLisa(p.color),url:null};
+ if(TX&&TX.esTela(m.id))return texCache[key]={canvas:TX.tela(m.id,p.color,'color',m.two?p.color2:undefined),url:null};
  var c=document.createElement('canvas');c.width=c.height=128;
  drawTex(c.getContext('2d'),128,m.id,palFor(m,p.color,p.color2,false),rng(hashStr(m.id)));
  return texCache[key]={canvas:c,url:null};
 }
+/* La foto de cada punto se baja la primera vez que se usa; mientras tanto la pieza queda lisa */
+function telaLisa(c){var k=document.createElement('canvas');k.width=k.height=4;var x=k.getContext('2d');x.fillStyle=c;x.fillRect(0,0,4,4);return k}
+var bajando={};
+function fotoLista(m){
+ var t=m.ft.tejido,TX=LUNA.texturas;if(TX.listo(t))return true;
+ if(!bajando[t]){bajando[t]=1;TX.cargar(t).then(function(){delete bajando[t];
+  if(R)Object.keys(R.meshes).forEach(function(k){var q=pieceOf(k)&&P(k),f=q&&!q.orig&&MAT(q.mat).ft;if(f&&f.tejido===t)update3D(k)});
+  render2D();avisar()})}
+ return false}
+/* Relieve: mapa de normales para fotos y telas tejidas; el dibujo de antes para el resto */
 function bumpEntry(m){
- var key='b|'+(m.lb?m.lb.tex:m.id);if(texCache[key])return texCache[key];
- if(m.lb)return texCache[key]={canvas:LUNA.textura(m.lb.tex,'#888888','bump'),url:null};
+ var TX=LUNA&&LUNA.texturas,te=TX&&TX.esTela(m.id),key='b|'+(m.ft?m.ft.tejido:m.id);if(texCache[key])return texCache[key];
+ if(m.ft)return fotoLista(m)?texCache[key]={canvas:TX.normal(TX.tejido(m.ft.tejido,m.ft.tex,'#888888','bump'),1.3),nor:1,url:null}:{canvas:telaLisa('#8080ff'),nor:1,url:null};
+ if(te)return texCache[key]={canvas:TX.normal(TX.tela(m.id,'#888888','bump'),1.1),nor:1,url:null};
  var c=document.createElement('canvas');c.width=c.height=128;
  drawTex(c.getContext('2d'),128,m.id,palFor(m,'#888',null,true),rng(hashStr(m.id)+7));
  return texCache[key]={canvas:c,url:null};
@@ -665,8 +680,8 @@ function swatch(m){
  if(swCache[m.id])return swCache[m.id];
  var e=texEntry({mat:m.id,color:m.def,color2:m.def2}),c=document.createElement('canvas');c.width=c.height=44;var x=c.getContext('2d');
  if(m.see){x.fillStyle='#3b3846';x.fillRect(0,0,44,44)}
- x.drawImage(e.canvas,0,0,m.k==='crochet'?64:96,m.k==='crochet'?64:96,0,0,44,44);
- return swCache[m.id]=c.toDataURL();
+ var sw=e.canvas.width>128?(m.k==='crochet'?512:220):m.k==='crochet'?64:96;x.drawImage(e.canvas,0,0,sw,sw,0,0,44,44);
+ var u=c.toDataURL();if(!m.ft||fotoLista(m))swCache[m.id]=u;return u;
 }
 
 /* ---------- geometría ---------- */
@@ -707,12 +722,24 @@ function surf(o){
  var U=[],V=[];
  for(i=0;i<=nh;i++){U.push([]);V.push([]);for(j=0;j<=nr;j++){
   var u=0,vv=0;
-  if(j>0){var p=P[i][j-1],q=P[i][j];u=U[i][j-1]+Math.hypot(q[0]-p[0],q[1]-p[1],q[2]-p[2])}
-  if(i>0){var p2=P[i-1][j],q2=P[i][j];vv=V[i-1][j]+Math.hypot(q2[0]-p2[0],q2[1]-p2[1],q2[2]-p2[2])}
-  U[i].push(u);V[i].push(vv);pos.push(P[i][j][0],P[i][j][1],P[i][j][2]);uv.push(u,vv)}}
+  if(j>0){var p=P[i][j-1],q=P[i][j];u=U[i][j-1]+Math.hypot(q[0]-p[0],o.recta?0:q[1]-p[1],q[2]-p[2])}
+  if(i>0){var p2=P[i-1][j],q2=P[i][j];vv=Math.hypot(q2[0]-p2[0],q2[1]-p2[1],q2[2]-p2[2]);
+   /* en una tira que sube y baja (el escote) cuenta el ancho de la tira, no la altura */
+   if(o.tira){var h1=P[i][Math.max(0,j-1)],h2=P[i][Math.min(nr,j+1)],hz=Math.hypot(h2[0]-h1[0],h2[2]-h1[2]);vv*=hz/(Math.hypot(hz,h2[1]-h1[1])||1)}
+   vv+=V[i-1][j]}
+  U[i].push(u);V[i].push(vv);pos.push(P[i][j][0],P[i][j][1],P[i][j][2]);uv.push(u,vv)}
+  /* el ancho se mide desde el centro: el dibujo queda derecho adelante y parejo a los dos lados */
+  if(!o.tira){var me=U[i][nr>>1];for(j=0;j<=nr;j++)uv[(i*(nr+1)+j)*2]-=me}}
+ if(o.tira){var mi=nh>>1;for(j=0;j<=nr;j++){var t1=P[mi][Math.max(0,j-1)],t2=P[mi][Math.min(nr,j+1)],tl=Math.hypot(t2[0]-t1[0],t2[1]-t1[1],t2[2]-t1[2])||1;
+  for(i=0;i<=nh;i++)uv[(i*(nr+1)+j)*2]=U[mi][j]+((P[i][j][0]-P[mi][j][0])*(t2[0]-t1[0])+(P[i][j][1]-P[mi][j][1])*(t2[1]-t1[1])+(P[i][j][2]-P[mi][j][2])*(t2[2]-t1[2]))/tl}}
  for(i=0;i<nh;i++)for(j=0;j<nr;j++){var a1=i*(nr+1)+j,b1=a1+nr+1;idx.push(a1,b1,a1+1,b1,b1+1,a1+1)}
  var g=new THREE.BufferGeometry();
- g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));g.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));g.setIndex(idx);g.computeVertexNormals();return g;
+ g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));g.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));g.setIndex(idx);g.computeVertexNormals();
+ /* Las caras tienen que mirar hacia afuera del cuerpo; si no, la tela se hace sombra a sí misma y queda apagada */
+ var N=g.attributes.normal.array,af=0;
+ for(i=0;i<=nh;i++){var cx=0,cz=0;for(j=0;j<=nr;j++){cx+=P[i][j][0];cz+=P[i][j][2]}cx/=nr+1;cz/=nr+1;for(j=0;j<=nr;j++){k=(i*(nr+1)+j)*3;af+=N[k]*(P[i][j][0]-cx)+N[k+2]*(P[i][j][2]-cz)}}
+ if(af<0){for(i=0;i<idx.length;i+=3){k=idx[i+1];idx[i+1]=idx[i+2];idx[i+2]=k}g.setIndex(idx);g.computeVertexNormals()}
+ return g;
 }
 function torsoGeo(o){
  var full=!!o.full,phi0=o.phi0!==undefined?o.phi0:(full?PI:(o.front?-PI/2:PI/2)),dphi=o.dphi!==undefined?o.dphi:(full?PI*2:PI),neck=o.neck||0,np=o.np||3,arm=o.arm||0,
@@ -939,14 +966,14 @@ function baseArriba(f){
   for(i=0;i<ix.length;i+=3){var a=ix[i],b=ix[i+1],c=ix[i+2];if(fuera(a)&&fuera(b)&&fuera(c))continue;out.push(a,b,c)}
   var usa={};out.forEach(function(v){usa[v]=1});Object.keys(usa).forEach(function(v){v=+v;if(fuera(v))p[v*3]=(p[v*3]<0?-1:1)*X(p[v*3+1])});
   g.setIndex(out);g.computeVertexNormals();return g}
- function tela(fr,v0,v1,nh){return function(){return sisa(surf({phi0:fr?-PI/2:PI/2,dphi:PI,nh:nh||80,nr:110,v0:v0,v1:v1,pt:pt}))}}
+ function tela(fr,v0,v1,nh){return function(){return sisa(surf({phi0:fr?-PI/2:PI/2,dphi:PI,nh:nh||80,nr:110,recta:1,v0:v0,v1:v1,pt:pt}))}}
  ps.push(lisa('del','Delantero','cuerpo',tela(true,K(yb),aba)),lisa('esp','Espalda','cuerpo',tela(false,K(yb),aba)));
- ps.push(lisa('cue','Cuello','cuerpo',function(){return surf({phi0:PI,dphi:PI*2,nh:6,nr:128,v0:aba,v1:f.cuello==='alto'?function(q){return 1.462-.022*Math.cos(q)}:arr,pt:function(y,q){var c=f.cuello==='alto'?sstep(1.42,1.455,y):0;return trunkPt(y,q,(of*.7+.002)*(1-c)+.007*c)}})}));
+ ps.push(lisa('cue','Cuello','cuerpo',function(){return surf({tira:1,phi0:PI,dphi:PI*2,nh:6,nr:128,v0:aba,v1:f.cuello==='alto'?function(q){return 1.462-.022*Math.cos(q)}:arr,pt:function(y,q){var c=f.cuello==='alto'?sstep(1.42,1.455,y):0;return trunkPt(y,q,(of*.7+.002)*(1-c)+.007*c)}})}));
  if(vest){var yf=hem+borde;ps.push(lisa('fad','Falda delantera','falda',tela(true,K(yf),K(cin),34)),lisa('fat','Falda trasera','falda',tela(false,K(yf),K(cin),34)))}
  ps.push(lisa('rue','Ruedo',vest?'falda':'cuerpo',function(){return surf({phi0:-PI/2,dphi:PI*2,nh:4,nr:128,v0:K(hem),v1:K(hem+borde),pt:pt})}));
  if(!sin){var t1=Math.min(.96,.95*f.manga/54),tb=t1-.055,e0=.007+f.holgura*.0011;
   [[1,'mi','pui','izquierda'],[-1,'md','pud','derecha']].forEach(function(s){
-   var mp=function(t,q){return armPt(s[0],t,q,of*.75+(e0-of*.75)*sstep(-.02,.32,t)+.004*t+(f.campana?.085*Math.pow(Math.max(0,t),1.5):0))};
+   var mp=function(t,q){return armPt(s[0],t,q,of+.003+(e0-of-.003)*sstep(-.02,.32,t)+.004*t+(f.campana?.085*Math.pow(Math.max(0,t),1.5):0))};
    ps.push(lisa(s[1],'Manga '+s[3],'manga',function(){return surf({phi0:PI,dphi:PI*2,nh:24,nr:24,v0:K(-.10),v1:K(tb),pt:mp})}),lisa(s[2],'Borde de manga','manga',function(){return surf({phi0:PI,dphi:PI*2,nh:4,nr:24,v0:K(tb),v1:K(t1),pt:mp})}))})}
  return ps}
 function basePantalon(f){
@@ -1406,14 +1433,21 @@ function zoom3D(f,cx,cy){
   if(hs.length){var p=hs[0].point,k=clamp(1-nd/old,0,.5)*1.4;c.tx+=(p.x-c.tx)*k;c.ty+=(p.y-c.ty)*k}}
  else if(nd>old){var k2=clamp(1-old/nd,0,.6)*1.2;c.tx+=(0-c.tx)*k2;c.ty+=(.86-c.ty)*k2}
  c.tx=clamp(c.tx,-.6,.6);c.ty=clamp(c.ty,.15,1.6);c.dist=nd;R.dirty=true}
-function disposeMesh(o){o.traverse(function(n){if(n.userData.ap){if(n.material.map)n.material.map.dispose();n.material.dispose();if(n.geometry)n.geometry.dispose();return}if(n.geometry)n.geometry.dispose();if(n.material&&n.userData.key){['map','bumpMap'].forEach(function(k){if(n.material[k])n.material[k].dispose()});n.material.dispose()}})}
+function disposeMesh(o){o.traverse(function(n){if(n.userData.ap){if(n.material.map)n.material.map.dispose();n.material.dispose();if(n.geometry)n.geometry.dispose();return}if(n.geometry)n.geometry.dispose();if(n.material&&n.userData.key){['map','bumpMap','normalMap'].forEach(function(k){if(n.material[k])n.material[k].dispose()});n.material.dispose()}})}
 function makeMat(p,key){
  var pcm=key?pieceOf(key):null;
  if(pcm&&pcm.mh&&p.orig){var om=new THREE.MeshStandardMaterial({color:0xffffff,roughness:.85,metalness:0,side:THREE.DoubleSide,alphaTest:/lace/.test(pcm.mh)?.35:0});mhTex(pcm.mh).then(function(t){om.map=t;om.needsUpdate=true;if(R)R.dirty=true},function(){});return om}
- var m=MAT(p.mat),map=new THREE.CanvasTexture(texEntry(p).canvas),bump=new THREE.CanvasTexture(bumpEntry(m).canvas),t=tileCm(p);
+ var m=MAT(p.mat),map=new THREE.CanvasTexture(texEntry(p).canvas),be=bumpEntry(m),bump=new THREE.CanvasTexture(be.canvas),t=tileCm(p);
  [map,bump].forEach(function(x){x.wrapS=x.wrapT=THREE.RepeatWrapping;x.anisotropy=R.aniso});
  map.encoding=THREE.sRGBEncoding;map.repeat.set(100/t[0],100/t[1]);bump.repeat.copy(map.repeat);
- return new THREE.MeshStandardMaterial({map:map,bumpMap:bump,bumpScale:p.relief*.35,roughness:m.rough,metalness:0,side:THREE.DoubleSide,alphaTest:m.see?.5:0});
+ var o={map:map,roughness:m.rough,metalness:0,side:THREE.DoubleSide,alphaTest:m.see?.5:0};
+ if(!be.nor){o.bumpMap=bump;o.bumpScale=p.relief*.35;return new THREE.MeshStandardMaterial(o)}
+ o.normalMap=bump;var nk=m.k==='crochet'?p.relief*.5:Math.min(1.2,p.relief*2);o.normalScale=new THREE.Vector2(nk,nk);
+ /* los hilos claros se quemaban con la luz del estudio y se perdía el dibujo */
+ var cc=new THREE.Color(p.color),lz=1-.2*(cc.r*.3+cc.g*.59+cc.b*.11);o.color=new THREE.Color(lz,lz,lz);
+ /* de lejos, lo calado se ve como un velo en vez de desaparecer */
+ if(m.see){o.alphaTest=.2;o.alphaToCoverage=true;o.blending=THREE.CustomBlending;o.blendSrc=THREE.OneFactor;o.blendDst=THREE.ZeroFactor;o.blendSrcAlpha=THREE.OneFactor;o.blendDstAlpha=THREE.OneFactor}
+ return new THREE.MeshStandardMaterial(o);
 }
 function applySel3D(){
  if(!R)return;
@@ -1570,7 +1604,7 @@ function update3D(key){
  var upc=pieceOf(key);
  if(upc.zone){var zi=R.zinfo&&R.zinfo[key.split('.')[0]];if(zi&&mesh.userData.orig!==!!P(key).orig){mesh.geometry.setAttribute('uv',P(key).orig?zi.uvO:zi.uvP);mesh.userData.orig=!!P(key).orig}}
  else if(upc.mh&&!upc.hid&&mesh.userData.orig!==!!P(key).orig){rebuild3D();return}
- ['map','bumpMap'].forEach(function(k){if(old[k])old[k].dispose()});old.dispose();
+ ['map','bumpMap','normalMap'].forEach(function(k){if(old[k])old[k].dispose()});old.dispose();
  mesh.material=makeMat(P(key),key);if(mesh.userData.zi!==undefined)zoneHook(mesh.material,mesh.userData.zi);applySel3D();
 }
 function snap3D(){if(!R)return null;R.renderer.render(R.scene,R.camera);return R.renderer.domElement.toDataURL('image/png')}
@@ -2115,8 +2149,8 @@ function swatchWide(m){
  if(swWide[m.id])return swWide[m.id];
  var e=texEntry({mat:m.id,color:m.def,color2:m.def2}),c=document.createElement('canvas');c.width=300;c.height=60;var x=c.getContext('2d');
  if(m.see){x.fillStyle='#3b3846';x.fillRect(0,0,300,60)}
- var sw=m.k==='crochet'?64:96;for(var i=0;i<6;i++)x.drawImage(e.canvas,0,0,sw,sw,i*60,0,60,60);
- return swWide[m.id]=c.toDataURL();
+ var sw=e.canvas.width>128?(m.k==='crochet'?512:220):m.k==='crochet'?64:96;for(var i=0;i<6;i++)x.drawImage(e.canvas,0,0,sw,sw,i*60,0,60,60);
+ var u=c.toDataURL();if(!m.ft||fotoLista(m))swWide[m.id]=u;return u;
 }
 var lbQ='',lbC='sug',SUGZ={cu:['texturas','calados','variaciones_lazada','relieve'],ma:['calados','racimos','flores','motivos_cuadrados','granny'],pu:['relieve','variaciones_lazada','texturas'],ci:['relieve','variaciones_lazada','texturas'],co:['bordes','calados'],'do':['bordes','calados'],detalle:['calados','bordes','racimos','granny']};
 function sugDe(key){if(!key)return SUGZ.cu;var pc=pieceOf(key),z=pc&&pc.id.slice(1);return pc&&pc.role==='detalle'?SUGZ.detalle:pc&&pc.zone&&SUGZ[z]||(pc&&pc.role==='manga'?SUGZ.ma:SUGZ.cu)}

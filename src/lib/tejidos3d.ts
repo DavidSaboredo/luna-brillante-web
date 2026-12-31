@@ -1,0 +1,138 @@
+import { TEJIDOS } from "./tejidos-datos";
+import { esTela, lienzoTela, tenir } from "./telas3d";
+import { lienzoTextura, normalDesdeAltura } from "./texturas3d";
+
+/**
+ * Texturas del maniquí. Los puntos salen de las fotos de las muestras (public/tejidos),
+ * teñidas del color elegido; las telas se tejen hilo por hilo.
+ */
+
+/** Los puntos sin baldosa propia usan la de la muestra más parecida de su familia. */
+const PARECIDO: Record<string, string> = {
+  bajo: "single_crochet",
+  vareta: "double_crochet",
+  relieve: "front_post_double_crochet",
+  motas: "bobble_stitch",
+  tunecino: "tunisian_simple_stitch",
+  concha: "fan_stitch",
+  abanico: "fan_stitch",
+  red: "chain_arc_mesh",
+  filete: "filet_mesh",
+  filete_bloques: "dc_blocks_with_arches",
+  uves: "v_stitch",
+  granny_filas: "granny_stitch",
+  granny: "granny_square",
+  flores: "puff_petal_flower",
+};
+const PROPIO: Record<string, string> = { solomon_net: "solomon_knot", solomon_crossed_dc: "solomon_knot" };
+
+export function tejidoDe(puntoId: string, textura: string) {
+  const id = TEJIDOS[puntoId] ? puntoId : (PROPIO[puntoId] ?? PARECIDO[textura] ?? "single_crochet");
+  const [ancho, alto, calado] = TEJIDOS[id];
+  return { tejido: id, ancho, alto, calado: calado === 1 };
+}
+
+interface Foto {
+  /** Luz de cada punto del hilo (168 = tono normal) y si hay hilo o hueco */
+  luz: Uint8ClampedArray;
+  hilo: Uint8ClampedArray | null;
+  lado: number;
+}
+const fotos = new Map<string, Foto | "falla">();
+const enCurso = new Map<string, Promise<void>>();
+
+/** Baja la baldosa de un punto. Nunca falla: sin conexión se usa el dibujo de antes. */
+export function cargarTejido(id: string): Promise<void> {
+  if (fotos.has(id)) return Promise.resolve();
+  let p = enCurso.get(id);
+  if (!p) {
+    p = (async () => {
+      try {
+        const img = new Image();
+        img.src = `/tejidos/${id}.webp`;
+        await img.decode();
+        const n = img.naturalWidth,
+          alto = img.naturalHeight;
+        const c = document.createElement("canvas");
+        c.width = n;
+        c.height = alto;
+        const ctx = c.getContext("2d", { willReadFrequently: true })!;
+        ctx.drawImage(img, 0, 0);
+        const px = ctx.getImageData(0, 0, n, alto).data;
+        const canal = (desde: number) => Uint8ClampedArray.from({ length: n * n }, (_, i) => px[(desde + i) * 4]);
+        fotos.set(id, { luz: canal(0), hilo: alto > n ? canal(n * n) : null, lado: n });
+      } catch {
+        // el corte puede ser pasajero: se vuelve a intentar la próxima vez que se elija el punto
+        fotos.set(id, "falla");
+        setTimeout(() => fotos.delete(id), 30000);
+      }
+      enCurso.delete(id);
+    })();
+    enCurso.set(id, p);
+  }
+  return p;
+}
+
+export const tejidoListo = (id: string) => fotos.has(id);
+
+function lienzoFoto(f: Foto, color: string, modo: "color" | "bump"): HTMLCanvasElement {
+  const lienzo = document.createElement("canvas");
+  lienzo.width = lienzo.height = f.lado;
+  const ctx = lienzo.getContext("2d")!;
+  const img = ctx.createImageData(f.lado, f.lado);
+  const n = parseInt(color.slice(1), 16),
+    c = [(n >> 16) & 255, (n >> 8) & 255, n & 255];
+  for (let i = 0; i < f.luz.length; i++) {
+    const p = i * 4,
+      h = f.hilo ? f.hilo[i] : 255;
+    if (modo === "color") {
+      tenir(c, f.luz[i] / 168, img.data, p);
+      img.data[p + 3] = h;
+    } else {
+      img.data[p] = img.data[p + 1] = img.data[p + 2] = (f.luz[i] * h) / 255;
+      img.data[p + 3] = 255;
+    }
+  }
+  ctx.putImageData(img, 0, 0);
+  return lienzo;
+}
+
+/** Color o relieve de un punto ya bajado (`tejido`), con el dibujo de antes si no se pudo bajar. */
+export function lienzoTejido(tejido: string, textura: string, color: string, modo: "color" | "bump") {
+  const f = fotos.get(tejido);
+  return f && f !== "falla" ? lienzoFoto(f, color, modo) : lienzoTextura(textura, color, modo);
+}
+
+const muestras = new Map<string, string>();
+/** Miniatura cuadrada del punto o la tela en su color, como se ve en la prenda. */
+export async function muestraTejido(id: string, textura: string, color: string): Promise<string> {
+  const clave = `${id}|${color}`;
+  const hecha = muestras.get(clave);
+  if (hecha) return hecha;
+  const chica = document.createElement("canvas");
+  chica.width = chica.height = 160;
+  const ctx = chica.getContext("2d")!;
+  if (esTela(id)) ctx.drawImage(lienzoTela(id, color, "color"), 0, 0, 200, 200, 0, 0, 160, 160);
+  else {
+    const t = tejidoDe(id, textura);
+    await cargarTejido(t.tejido);
+    // 5 cm de tejido
+    const w = (160 * t.ancho) / 5,
+      h = (160 * t.alto) / 5,
+      l = lienzoTejido(t.tejido, textura, color, "color");
+    for (let y = 0; y < 160; y += h) for (let x = 0; x < 160; x += w) ctx.drawImage(l, x, y, w, h);
+  }
+  const url = chica.toDataURL("image/webp", 0.85);
+  muestras.set(clave, url);
+  return url;
+}
+
+/** Lo que el taller 3D (que corre en su propia página) necesita para vestir al maniquí. */
+export const texturasTaller = {
+  listo: tejidoListo,
+  cargar: cargarTejido,
+  tejido: lienzoTejido,
+  esTela,
+  tela: lienzoTela,
+  normal: normalDesdeAltura,
+};

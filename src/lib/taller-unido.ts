@@ -4,7 +4,7 @@ import { formaTaller, type FormaTaller } from "./basicas";
 import { cintura, TALLES } from "./medidas";
 import { categorias, puntosParaPrenda, rutaIlustracion, tx } from "./puntos";
 import { opcionesPara, PRENDAS, texturaDePunto, type Diseno, type EleccionZona, type Manga, type Opciones, type Prenda } from "./taller";
-import { datosTextura, lienzoTextura } from "./texturas3d";
+import { tejidoDe, texturasTaller } from "./tejidos3d";
 import { nom } from "./textos-crear";
 import type { Idioma } from "./textos";
 
@@ -178,7 +178,7 @@ export function crearPuente(idioma: Idioma, acciones: { listo: (api: ApiTaller) 
         busca: [p.name.es, p.name.en, ...p.aka.es, ...p.aka.en, p.abbreviation.es].join(" "),
         cat: p.category,
         tex,
-        ...datosTextura(tex),
+        ...tejidoDe(p.id, tex),
         rep: p.repeat && { m: p.repeat.multiple, p: p.repeat.plus ?? 0 },
         img: rutaIlustracion(p),
       };
@@ -190,7 +190,7 @@ export function crearPuente(idioma: Idioma, acciones: { listo: (api: ApiTaller) 
       const receta = { ...recetaInicial(p), talle: undefined };
       return { id: p.id, n: nom(p.nombre, idioma), d: nom(p.descripcion, idioma), foto: receta.gid.slice(3), receta };
     }),
-    textura: lienzoTextura,
+    texturas: texturasTaller,
     ...acciones,
   };
 }
