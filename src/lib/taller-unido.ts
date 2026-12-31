@@ -62,6 +62,8 @@ export interface ApiTaller {
   vista(v: "taller" | "molde"): void;
   pausa(si: boolean): void;
   camara(angulo: number): void;
+  /** Mueve al maniquí en la pantalla o lo vuelve a encuadrar. */
+  mover(que: "subir" | "bajar" | "centrar" | "acercar" | "alejar"): void;
   receta(r: Receta, limpio?: boolean): void;
   punto(id: string): void;
   talle(t: number): void;

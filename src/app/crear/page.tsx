@@ -1,6 +1,6 @@
 "use client";
 
-import { ArrowLeft, ArrowRight, ArrowsClockwise, Check, FilePdf, Printer, X } from "@phosphor-icons/react/dist/ssr";
+import { ArrowLeft, ArrowDown, ArrowRight, ArrowUp, ArrowsClockwise, Check, CornersOut, FilePdf, Minus, Plus, Printer, X } from "@phosphor-icons/react/dist/ssr";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { createPortal, flushSync } from "react-dom";
@@ -328,6 +328,18 @@ export default function PaginaMiPrenda() {
           <div className={paso === 3 ? "relative h-[42%] shrink-0 overflow-hidden border-b border-borde bg-rubor lg:h-auto lg:w-[52%] lg:border-b-0 lg:border-r" : "invisible absolute left-0 top-0 h-[380px] w-[300px]"}>
             {puente === idioma && <iframe key={puente} src="/taller-indumentaria/index.html?solo=1" title={t.t3} tabIndex={paso === 3 ? 0 : -1} className="absolute inset-0 h-full w-full border-0" />}
             {paso === 3 && !listo && <p className="absolute inset-0 flex items-center justify-center bg-rubor px-8 text-center text-tinta-suave">{sin3d ? t.sin3d : t.cargando}</p>}
+            {paso === 3 && listo && [
+              { lado: "left-3", botones: [["subir", ArrowUp], ["centrar", CornersOut], ["bajar", ArrowDown]] as const },
+              { lado: "right-3", botones: [["acercar", Plus], ["alejar", Minus]] as const },
+            ].map(({ lado, botones }) => (
+              <div key={lado} className={`absolute top-3 ${lado} flex flex-col overflow-hidden rounded-full border border-borde bg-papel`}>
+                {botones.map(([que, Icono]) => (
+                  <button key={que} onClick={() => api.current?.mover(que)} aria-label={t.mover[que]} title={t.mover[que]} className="flex h-11 w-11 items-center justify-center text-vino hover:bg-rubor">
+                    <Icono aria-hidden className="h-5 w-5" />
+                  </button>
+                ))}
+              </div>
+            ))}
             {paso === 3 && listo && (
               <button onClick={() => setAtras((a) => !a)} className="chip absolute bottom-3 right-3 !bg-papel">
                 <ArrowsClockwise aria-hidden className="h-5 w-5 text-vino" /> {atras ? t.verFrente : t.verDetras}

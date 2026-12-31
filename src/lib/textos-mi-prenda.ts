@@ -68,6 +68,7 @@ const es = {
   sin3d: "No pudimos mostrar el maniquí en este dispositivo. Igual podés elegir todo y armar tu patrón.",
   verDetras: "Ver de atrás",
   verFrente: "Ver de frente",
+  mover: { subir: "Subir", bajar: "Bajar", centrar: "Centrar", acercar: "Acercar", alejar: "Alejar" },
   guardarPatron: "Ver mi patrón",
   // 4
   t4: "Tu patrón",
@@ -214,6 +215,7 @@ const en: Textos = {
   sin3d: "We couldn't show the mannequin on this device. You can still choose everything and get your pattern.",
   verDetras: "See the back",
   verFrente: "See the front",
+  mover: { subir: "Move up", bajar: "Move down", centrar: "Center", acercar: "Zoom in", alejar: "Zoom out" },
   guardarPatron: "See my pattern",
   t4: "Your pattern",
   talle: "Size {t}",
@@ -357,6 +359,7 @@ const pt: Textos = {
   sin3d: "Não foi possível mostrar o manequim neste aparelho. Mesmo assim você pode escolher tudo e montar o molde.",
   verDetras: "Ver de costas",
   verFrente: "Ver de frente",
+  mover: { subir: "Subir", bajar: "Descer", centrar: "Centralizar", acercar: "Aproximar", alejar: "Afastar" },
   guardarPatron: "Ver meu molde",
   t4: "Seu molde",
   talle: "Tamanho {t}",
