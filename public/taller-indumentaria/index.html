@@ -1038,7 +1038,7 @@ var PRESETS=[
 var SW=['#f6f1e7','#e8a0b4','#c9a0dc','#7a5fb0','#8fae86','#f0d9a8','#33496f','#17151a'];
 
 /* ---------- estado ---------- */
-var state={outfit:[],pieces:{},skin:'luna',hair:'#9c7350',style:'hair-luna_lado',pose:{},expr:'serena',anim:true,sel:null,big:false,face:'orig',fint:1,eyec:'luna',hid:{}};
+var state={outfit:[],pieces:{},skin:'luna',hair:'#9c7350',style:'hair-luna_vintage',pose:{},expr:'suave',anim:true,sel:null,big:false,face:'orig',fint:1,eyec:'brownlight',hid:{}};
 var KEY='lb-crear-prenda-1';
 function pieceOf(key){var a=key.split('.');var g=G[a[0]];if(!g)return null;for(var i=0;i<g.pieces.length;i++)if(g.pieces[i].id===a[1])return g.pieces[i];return null}
 function mk(matId,color,color2){var m=MAT(matId),c=color||m.def||'#f3ece1';return{mat:m.id,color:c,color2:color2||m.def2||shade(c,30),tile:m.tile||6,pts:16,vlt:14,relief:m.k==='crochet'?2:.3}}
@@ -1089,7 +1089,7 @@ function redo(){if(hi<hist.length-1){hi++;restore(hist[hi]);btns()}}
 var R=null;
 function setCol(mat,hex){mat.color.set(hex);if(mat.color.convertSRGBToLinear)mat.color.convertSRGBToLinear()}
 /* ---------- avatar real (MakeHuman/MPFB2, CC0) ---------- */
-var SKSW={young_caucasian_female:'#f0cdb4',young_asian_female:'#e0b48a',young_african_female:'#6b4332',young_caucasian_female2:'#d4a183'},SKINS=[],HAIRS=[{id:'hair-luna_lado',n:'Largo al costado'},{id:'hair-luna_ondas',n:'Largo con ondas'},{id:'hair-rehmanpolanski_hair_bun_brown',n:'Recogido'},{id:'hair-toigo_blunt_bob',n:'Bob'}];
+var SKSW={young_caucasian_female:'#f0cdb4',young_asian_female:'#e0b48a',young_african_female:'#6b4332',young_caucasian_female2:'#d4a183'},SKINS=[],HAIRS=[{id:'hair-luna_vintage',n:'Recogido vintage'},{id:'hair-luna_ondas',n:'Largo con ondas'},{id:'hair-luna_carre',n:'Corto carré'},{id:'hair-rehmanpolanski_hair_bun_brown',n:'Recogido'},{id:'hair-toigo_blunt_bob',n:'Bob'}];
 function fetchBlobURL(path){return fetch(path).then(function(r){if(!r.ok)throw new Error(path);return r.blob()}).then(function(b){return URL.createObjectURL(b)})}
 var FACES=[{id:'orig',n:'Original'},{id:'dulce',n:'Dulce'},{id:'elegante',n:'Elegante'},{id:'felina',n:'Felina'},{id:'marcada',n:'Marcada'},{id:'natural',n:'Natural'},{id:'delicada',n:'Delicada'},{id:'traviesa',n:'Traviesa'}],EYEC=[['luna','Gris azulado','#7d8f9c'],['brownlight','Miel','#8a5a24'],['brown','Marrón','#4a1f10'],['green','Verde','#3d7a45'],['bluegreen','Turquesa','#4f9a90'],['blue','Azul','#2f6a98'],['lightblue','Celeste','#7fb2d6'],['deepblue','Azul profundo','#3a3274'],['grey','Gris','#8d9a92'],['ice','Hielo','#9fc2ae']];
 function loadTex(path,srgb){return fetchBlobURL(path).then(function(u){return new Promise(function(ok,ko){var im=new Image();im.onload=function(){var t=new THREE.Texture(im);t.flipY=false;if(srgb!==false)t.encoding=THREE.sRGBEncoding;t.anisotropy=R?R.aniso:4;t.needsUpdate=true;URL.revokeObjectURL(u);ok(t)};im.onerror=ko;im.src=u})})}
@@ -1115,7 +1115,7 @@ function applyHair(){
  var c=new THREE.Color(state.hair);if(c.convertSRGBToLinear)c.convertSRGBToLinear();
  Object.keys(R.hairMesh).forEach(function(id){R.hairMesh[id].material.color.copy(c).multiplyScalar(R.hairMesh[id].userData.propio?1.4:1.15)});
 
- (R.brows||[]).forEach(function(m){m.color.copy(c).multiplyScalar(.32)});R.dirty=true}
+ (R.brows||[]).forEach(function(m,i){if(i){m.color.setRGB(.012,.007,.005);m.alphaTest=.01}else m.color.copy(c).multiplyScalar(.26)});if(R.eyes)R.eyes.material.color.setRGB(.74,.7,.68);R.dirty=true}
 function initFaces(pk,eyeTex){
  R.eyeTex={brownlight:eyeTex};RIG.fidx={};RIG.fset=[];
  if(!pk||!pk.meta||!pk.meta.presets)return;
@@ -1170,7 +1170,7 @@ function loadAvatar(){
     else if(id.indexOf('hair')===0)mat=new THREE.MeshStandardMaterial({map:ptex[i],alphaTest:.4,alphaToCoverage:true,side:THREE.DoubleSide,roughness:.55,transparent:false,blending:THREE.CustomBlending,blendSrc:THREE.OneFactor,blendDst:THREE.ZeroFactor,blendSrcAlpha:THREE.OneFactor,blendDstAlpha:THREE.OneFactor});
     else{mat=new THREE.MeshStandardMaterial({map:ptex[i],alphaTest:.03,transparent:true,depthWrite:false,side:THREE.DoubleSide,roughness:.8});(R.brows=R.brows||[]).push(mat)}
     var pgeo=packGeo(pk[i],false);mesh=new THREE.Mesh(pgeo,mat);mesh.frustumCulled=false;
-    if(id.indexOf('hair')===0){mesh.castShadow=true;mesh.userData.propio=id.indexOf('luna_')>0;if(mesh.userData.propio){mat.roughness=.72;mat.onBeforeCompile=function(s){s.fragmentShader=s.fragmentShader.replace('#include <alphatest_fragment>','diffuseColor.a=clamp((diffuseColor.a-.45)/max(fwidth(diffuseColor.a),.001)+.5,0.,1.);\n#include <alphatest_fragment>')}}R.hairMesh[id]=mesh}
+    if(id.indexOf('hair')===0){mesh.castShadow=true;mesh.userData.propio=id.indexOf('luna_')>0;if(mesh.userData.propio)mat.roughness=.72;/* el recogido ya trae el borde suave en su textura; a los demás se les define */if(id==='hair-luna_vintage')mat.alphaTest=.02;else if(mesh.userData.propio){mat.onBeforeCompile=function(s){s.fragmentShader=s.fragmentShader.replace('#include <alphatest_fragment>','diffuseColor.a=clamp((diffuseColor.a-.45)/max(fwidth(diffuseColor.a),.001)+.5,0.,1.);\n#include <alphatest_fragment>')}}R.hairMesh[id]=mesh}
     if(id.indexOf('eyes')===0)R.eyes=mesh;else R.rigidHead.push(mesh);
     if(pk[i].a.refs){pgeo.attributes.position.setUsage(THREE.DynamicDrawUsage);R.faceProx.push({geo:pgeo,refs:pk[i].a.refs,refw:pk[i].a.refw,base:new Float32Array(pk[i].a.pos)})}
     R.body.add(mesh)});
@@ -1954,8 +1954,8 @@ function apLibInput(e){
 /* ---------- accesorios 3D que siguen al cuerpo ---------- */
 var ACC=[['collar','Collar de perlas'],['cinto','Cinturón'],['aros','Aros'],['sombrero','Sombrero'],['diadema','Diadema'],['bufanda','Bufanda'],['bolso','Bolso de mano'],['pulseras','Pulseras'],['anteojos','Anteojos'],['perlitas','Aros de perla']];
 var ACCDEF={collar:['#f6efe6','#d6a84b'],cinto:['#8a5a3c','#d6a84b'],aros:['#d6a84b','#f6efe6'],sombrero:['#d9b97a','#7a5fb0'],diadema:['#e86a92','#ffffff'],bufanda:['#7a5fb0','#e8d9f7'],bolso:['#c0704a','#8a5a3c'],pulseras:['#d6a84b','#e86a92'],anteojos:['#7d3b46','#d6a84b'],perlitas:['#f6efe6','#d6a84b']};
-/* el maniquí viene con anteojos y aritos de perla */
-function accBase(){return{anteojos:{on:1,c:ACCDEF.anteojos.slice(),s:1,dy:0},perlitas:{on:1,c:ACCDEF.perlitas.slice(),s:1,dy:0}}}
+/* el maniquí viene con aritos de perla; los anteojos se eligen en Accesorios */
+function accBase(){return{perlitas:{on:1,c:ACCDEF.perlitas.slice(),s:1,dy:0}}}
 var accSel=null;state.acc=accBase();
 function accMat(hex,rough,metal){var cc=new THREE.Color(hex);if(cc.convertSRGBToLinear)cc.convertSRGBToLinear();return new THREE.MeshStandardMaterial({color:cc,roughness:rough==null?.6:rough,metalness:metal||0,side:THREE.DoubleSide})}
 function accParts(id,o){
