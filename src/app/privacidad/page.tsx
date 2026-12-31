@@ -45,6 +45,12 @@ export default function PaginaPrivacidad() {
           <Tx k="priv.derechosTexto" />
         </p>
         <h2 className="text-2xl">
+          <Tx k="priv.creditos" />
+        </h2>
+        <p>
+          <Tx k="priv.creditosTexto" />
+        </p>
+        <h2 className="text-2xl">
           <Tx k="priv.contacto" />
         </h2>
         <p>

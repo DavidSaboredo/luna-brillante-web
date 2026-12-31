@@ -281,6 +281,8 @@ Aros de perla|Pearl earrings|Brincos de pérola
 Suelto con ondas|Loose waves|Solto com ondas
 De frente|Facing front|De frente
 Serena|Serene|Serena
+Largo al costado|Long, side-swept|Longo de lado
+Largo con ondas|Long and wavy|Longo com ondas
 Gris azulado|Blue grey|Cinza azulado
 Tocá un accesorio para ponerlo o sacarlo. Siguen al cuerpo cuando cambiás la pose. Si algo queda adentro de la prenda, subí el tamaño o la altura.|Tap an accessory to add or remove it. If something ends up inside the garment, raise its size or height.|Toque em um acessório para pôr ou tirar. Se algo ficar dentro da peça, aumente o tamanho ou a altura.
 Poses|Poses|Poses
