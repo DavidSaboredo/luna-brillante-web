@@ -1195,11 +1195,11 @@ var POSES=[
 var EXPRS=[
  {id:'neutral',n:'Neutra',w:{}},
  {id:'serena',n:'Serena',w:{}},
- {id:'suave',n:'Sonrisa suave',w:{'mouth-corner-puller':.45,'eyebrows-left-inner-up':.12,'eyebrows-right-inner-up':.12}},
- {id:'sonrisa',n:'Sonrisa',w:{'mouth-corner-puller':.95,'mouth-elevation':.2,'eye-left-slit':.3,'eye-right-slit':.3,'eyebrows-left-up':.15,'eyebrows-right-up':.15}},
+ {id:'suave',n:'Sonrisa suave',w:{'mouth-corner-puller':.2,'eyebrows-left-inner-up':.12,'eyebrows-right-inner-up':.12}},
+ {id:'sonrisa',n:'Sonrisa',w:{'mouth-corner-puller':.6,'mouth-elevation':.2,'eye-left-slit':.3,'eye-right-slit':.3,'eyebrows-left-up':.15,'eyebrows-right-up':.15}},
  {id:'sorpresa',n:'Sorpresa',w:{'eye-left-opened-up':.9,'eye-right-opened-up':.9,'eyebrows-left-up':.9,'eyebrows-right-up':.9,'mouth-open':.5}},
  {id:'seria',n:'Seria (desfile)',w:{'mouth-compression':.55,'eyebrows-left-down':.35,'eyebrows-right-down':.35,'eye-left-slit':.2,'eye-right-slit':.2}},
- {id:'guino',n:'Guiño',w:{'eye-right-closure':.95,'mouth-corner-puller':.75,'eyebrows-right-down':.3}}];
+ {id:'guino',n:'Guiño',w:{'eye-right-closure':.95,'mouth-corner-puller':.45,'eyebrows-right-down':.3}}];
 function initRig(pk){
  var bones=pk.meta.bones,n=bones.length,i,X=new THREE.Vector3(1,0,0),Z=new THREE.Vector3(0,0,1);
  RIG={n:n,names:[],idx:{},par:[],head:[],A1:[],A2:[],A3:[],mir:[],R:new Float32Array(n*9),T:new Float32Array(n*3),morphs:pk.meta.morphs,pk:pk};
