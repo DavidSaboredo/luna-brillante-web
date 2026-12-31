@@ -146,7 +146,7 @@ button,input,select{font:inherit;color:inherit}
       <section class="panel" id="pan3d" aria-label="Ventana 3D">
         <div class="tb t3"><button class="btn" data-v="0">Frente</button><button class="btn" data-v="1.5708">Lado</button><button class="btn" data-v="3.1416">Espalda</button>
             <button class="btn" id="spin">Girar</button><button class="btn" id="zin" aria-label="Acercar">+</button><button class="btn" id="zout" aria-label="Alejar">−</button>
-            <button class="btn" id="focusBtn" title="Oculta los paneles para ver el maniquí a pantalla completa">Inmersivo</button><button class="btn on" id="big3" title="Muestra los puntos de crochet más grandes para verlos mejor">Puntos grandes</button></div>
+            <button class="btn" id="focusBtn" title="Oculta los paneles para ver el maniquí a pantalla completa">Inmersivo</button><button class="btn" id="big3" title="Muestra los puntos de crochet más grandes para verlos mejor">Puntos grandes</button></div>
         <div class="pb stage" id="stage3d">
           <div class="chip3" id="chip3" hidden></div>
           <div class="tip3" id="tip3" hidden></div>
@@ -158,7 +158,7 @@ button,input,select{font:inherit;color:inherit}
         </div>
       </section>
       <section class="panel" id="pan2d" aria-label="Patrón 2D">
-        <div class="tb"><button class="btn on" id="m2-pat">Patrón</button><button class="btn" id="m2-mol">Moldería</button><button class="btn" id="p-in" aria-label="Acercar">+</button><button class="btn" id="p-out" aria-label="Alejar">−</button><button class="btn" id="p-fit">Ajustar</button><button class="btn on" id="big2">Puntos ampliados</button></div>
+        <div class="tb"><button class="btn on" id="m2-pat">Patrón</button><button class="btn" id="m2-mol">Moldería</button><button class="btn" id="p-in" aria-label="Acercar">+</button><button class="btn" id="p-out" aria-label="Alejar">−</button><button class="btn" id="p-fit">Ajustar</button><button class="btn" id="big2">Puntos ampliados</button></div>
         <div class="pb" id="pat"></div>
       </section>
     </div>
@@ -1038,7 +1038,7 @@ var PRESETS=[
 var SW=['#f6f1e7','#e8a0b4','#c9a0dc','#7a5fb0','#8fae86','#f0d9a8','#33496f','#17151a'];
 
 /* ---------- estado ---------- */
-var state={outfit:[],pieces:{},skin:'young_caucasian_female',hair:'#3b2a24',style:'hair-rehmanpolanski_hair_bun_brown',pose:{},expr:'suave',anim:true,sel:null,big:true,face:'orig',fint:1,eyec:'brownlight',hid:{}};
+var state={outfit:[],pieces:{},skin:'young_caucasian_female',hair:'#3b2a24',style:'hair-rehmanpolanski_hair_bun_brown',pose:{},expr:'suave',anim:true,sel:null,big:false,face:'orig',fint:1,eyec:'brownlight',hid:{}};
 var KEY='lb-crear-prenda-1';
 function pieceOf(key){var a=key.split('.');var g=G[a[0]];if(!g)return null;for(var i=0;i<g.pieces.length;i++)if(g.pieces[i].id===a[1])return g.pieces[i];return null}
 function mk(matId,color,color2){var m=MAT(matId),c=color||m.def||'#f3ece1';return{mat:m.id,color:c,color2:color2||m.def2||shade(c,30),tile:m.tile||6,pts:16,vlt:14,relief:m.k==='crochet'?2:.3}}

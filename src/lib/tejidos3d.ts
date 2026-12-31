@@ -145,9 +145,9 @@ export async function muestraTejido(id: string, textura: string, color: string):
   else {
     const t = tejidoDe(id, textura);
     await cargarTejido(t.tejido);
-    // 5 cm de tejido
-    const w = (160 * t.ancho) / 5,
-      h = (160 * t.alto) / 5,
+    // 4 cm de tejido
+    const w = (160 * t.ancho) / 4,
+      h = (160 * t.alto) / 4,
       l = lienzoTejido(t.tejido, textura, color, "color");
     for (let y = 0; y < 160; y += h) for (let x = 0; x < 160; x += w) ctx.drawImage(l, x, y, w, h);
   }
